@@ -6,7 +6,7 @@ export const isNative = Capacitor.isNativePlatform();
 const env = import.meta.env;
 
 /** Public URL used in share messages and for the privacy policy. */
-export const SITE_URL: string = env.VITE_SITE_URL || "https://github.com/";
+export const SITE_URL: string = env.VITE_SITE_URL || "https://kek-kistech.github.io/fact-or-fiction-polymath/";
 export const PRIVACY_URL: string = env.VITE_PRIVACY_URL || `${SITE_URL.replace(/\/$/, "")}/privacy.html`;
 export const SUPPORT_EMAIL: string = env.VITE_SUPPORT_EMAIL || "kwasi.k.essah@gmail.com";
 

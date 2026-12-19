@@ -25,7 +25,7 @@ You also need a **Mac with Xcode** for iOS builds. If you don't have one, a clou
    - an App Store Connect **non-consumable** (same ID)
 
    Put the public SDK keys in `.env` as `VITE_REVENUECAT_ANDROID_KEY` / `VITE_REVENUECAT_IOS_KEY`.
-3. **Privacy policy:** the contact email is set (kwasi.k.essah@gmail.com). Fact submissions from Pro players also arrive at this address. GitHub Pages hosts the policy automatically at `https://<user>.github.io/fact-or-fiction-polymath/privacy.html`.
+3. **Privacy policy:** the contact email is set (kwasi.k.essah@gmail.com). Fact submissions from Pro players also arrive at this address. GitHub Pages hosts the policy automatically at `https://kek-kistech.github.io/fact-or-fiction-polymath/privacy.html`.
 4. **App ID:** the bundle ID is `com.kwasi.factorfiction.polymath`. It can't be changed after the first upload, so change it now (in `capacitor.config.ts`, `android/app/build.gradle` and the Xcode project) if you want a different one.
 
 ## 2. Android release build
@@ -83,3 +83,18 @@ Declarations you will be asked for (answers for this build are in STORE_LISTING.
 - [ ] "Restore purchases" works after a reinstall
 - [ ] Privacy policy URL is live
 - [ ] Version name and code increased
+
+## Using a custom domain (optional)
+
+The web build lives at `https://kek-kistech.github.io/fact-or-fiction-polymath/` until you add your own domain.
+
+1. Buy a domain from any registrar (Namecheap, Cloudflare, Porkbun, Google Domains successors and so on).
+2. At the registrar, add DNS records:
+   - **Subdomain** (for example `play.yourdomain.com`): one `CNAME` record pointing to `kek-kistech.github.io`.
+   - **Apex domain** (`yourdomain.com`): `A` records for `185.199.108.153`, `185.199.109.153`, `185.199.110.153` and `185.199.111.153`. Optionally add a `www` CNAME to `kek-kistech.github.io`.
+3. In the repo: **Settings → Pages → Custom domain**, enter the domain and save. When the DNS check passes, tick **Enforce HTTPS**.
+4. In **Settings → Secrets and variables → Actions → Variables**, add a repository variable `SITE_URL` with your full URL ending in a slash, for example `https://play.yourdomain.com/`. The Pages workflow then builds for the domain root and uses it for share links and the privacy policy.
+5. Re-run **Deploy web app to GitHub Pages**.
+6. For the store apps, put the same URL in `.env` (`VITE_SITE_URL` and `VITE_PRIVACY_URL`) before building, and update the privacy policy URL in the Play Console and App Store Connect.
+
+Tip: verify the domain under your GitHub account settings (**Settings → Pages → Add a domain**) so no one else can claim it for their Pages site.
