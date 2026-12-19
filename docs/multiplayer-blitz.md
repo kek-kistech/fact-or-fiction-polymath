@@ -1,6 +1,6 @@
 # Multiplayer Blitz: plan
 
-Status: **proposal, for review.** Nothing here is built yet, and no SQL needs to be run until the open decisions at the end are settled.
+Status: **agreed plan, not built yet.** The decisions are at the end. No SQL needs to be run until phase 1 is built.
 
 ## The idea in one line
 
@@ -119,9 +119,21 @@ All of it follows DESIGN.md: gallery surfaces, brass for rank and podium, line i
    - **Achievements:** a few for multiplayer.
    - **Reporting:** a way to report suspicious scores.
 
-## Open decisions
+## Decisions (19 December 2026)
 
-1. **Arena window length:** 10 minutes (always a fresh round), 1 hour (bigger fields), or one daily arena (like the Daily Challenge)?
-2. **Display names:** players choose their own (with a filter), or generated names such as "Curious Owl 42" (no moderation needed)?
-3. **Rewards:** bonus XP for the podium (free for everyone), or nothing beyond rank and bragging rights?
-4. **Disciplines:** arenas always Mixed, or rotating themes ("History hour")?
+1. **Arena window: 10 minutes.** A new arena opens as soon as the current one has under 90 seconds left, so there is always one to join.
+2. **Player-chosen display names.** The rules:
+   - 3–20 characters: letters, numbers, spaces, `-` and `_`;
+   - unique regardless of case;
+   - checked against a word filter on the server;
+   - changeable once a week.
+
+   Moderation:
+   - a **Report name** option on every leaderboard row;
+   - a reported name is hidden as "Player 1234" until reviewed.
+3. **Podium rewards: free bonus XP.** +50, +30 and +20 XP for 1st to 3rd, the same for free and Pro. Arenas with fewer than 3 players award only the places filled, and a solo arena awards nothing. XP is granted by the server when the window closes, and added to the player's progress on their next sync.
+4. **Rotating themes.** Arenas alternate:
+   - **Mixed**, then **a featured discipline**, then Mixed again, and so on.
+   - The featured discipline moves through all ten in order, so each comes round every 200 minutes.
+
+   The Arena card and lobby show the theme with its discipline icon and colour, for example "History arena".
