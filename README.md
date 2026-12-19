@@ -95,4 +95,6 @@ See **[docs/RELEASE.md](docs/RELEASE.md)** for the full Play Store and App Store
 
 ## License
 
-All rights reserved. The source is shared publicly as a portfolio piece.
+- **Code:** [PolyForm Noncommercial 1.0.0](LICENSE). You're welcome to read, learn from and modify it for non-commercial purposes. Commercial use, including publishing the app or a derivative in an app store, is not permitted.
+- **Content and brand:** the fact bank (`src/data/facts.json`), the original card paintings, the app icon, the store art and the name "Fact or Fiction: Polymath" are © kek-kistech, all rights reserved.
+- **Third-party images:** photos in `public/cards/` that are listed in [`src/data/image-credits.json`](src/data/image-credits.json) come from Wikimedia Commons and remain under their own licences (public domain, CC0, CC BY or CC BY-SA), as credited in the app.
