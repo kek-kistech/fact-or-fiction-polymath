@@ -24,3 +24,7 @@ ios/App/App/public/
 ios/App/App/capacitor.config.json
 ios/App/App/config.xml
 xcuserdata/
+
+# Impeccable (per-machine files)
+.claude/settings.local.json
+.impeccable/config.local.json
