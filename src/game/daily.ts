@@ -32,3 +32,11 @@ export function msUntilNextDaily(now: Date = new Date()): number {
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   return next.getTime() - now.getTime();
 }
+
+/** "6h 12m", "42m", or "under a minute" for the time left until the next daily. */
+export function formatCountdown(ms: number): string {
+  const h = Math.floor(ms / 3_600_000);
+  const m = Math.floor((ms % 3_600_000) / 60_000);
+  if (h === 0 && m === 0) return "under a minute";
+  return h ? `${h}h ${m}m` : `${m}m`;
+}

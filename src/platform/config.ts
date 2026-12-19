@@ -36,3 +36,13 @@ export const ADS = (() => {
 export const REVENUECAT_KEY: string =
   (platform === "ios" ? env.VITE_REVENUECAT_IOS_KEY : env.VITE_REVENUECAT_ANDROID_KEY) || "";
 export const PRO_ENTITLEMENT = "pro";
+
+/**
+ * Optional cloud save (Supabase). Leave both blank to hide sign-up entirely.
+ * The anon key is a public client key; row-level security protects each player's row.
+ */
+export const CLOUD = {
+  url: (env.VITE_SUPABASE_URL || "").replace(/\/$/, ""),
+  anonKey: env.VITE_SUPABASE_ANON_KEY || "",
+};
+export const cloudEnabled = Boolean(CLOUD.url && CLOUD.anonKey);

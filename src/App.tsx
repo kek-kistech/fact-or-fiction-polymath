@@ -7,7 +7,7 @@ import type { Achievement } from "./game/achievements";
 import { finishRound } from "./game/progress";
 import { levelFromXp } from "./game/xp";
 import { useStore } from "./store";
-import { isNative } from "./platform/config";
+import { cloudEnabled, isNative } from "./platform/config";
 import { maybeShowInterstitial } from "./platform/ads";
 import { feedback } from "./platform/feedback";
 import { Home } from "./screens/Home";
@@ -17,6 +17,7 @@ import { Stats } from "./screens/Stats";
 import { ProSheet, SettingsScreen } from "./screens/Settings";
 import { Onboarding } from "./screens/Onboarding";
 import { SubmitFactSheet } from "./screens/SubmitFact";
+import { AccountSheet } from "./screens/Account";
 import { Toast } from "./components/ui";
 import { AstrolabeIcon, DialIcon, PorticoIcon } from "./components/icons";
 
@@ -28,6 +29,7 @@ export default function App() {
   const [view, setView] = useState<View>({ kind: "tab", tab: "home" });
   const [proOpen, setProOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const viewRef = useRef(view);
@@ -107,9 +109,20 @@ export default function App() {
   } else {
     body = (
       <>
-        {view.tab === "home" && <Home onPlay={startPlay} onPro={() => setProOpen(true)} onSubmitFact={() => setSubmitOpen(true)} />}
+        {view.tab === "home" && (
+          <Home
+            onPlay={startPlay}
+            onPro={() => setProOpen(true)}
+            onSubmitFact={() => setSubmitOpen(true)}
+            onHowToPlay={() => setView({ kind: "onboarding" })}
+            onAccount={() => setAccountOpen(true)}
+            toast={toast}
+          />
+        )}
         {view.tab === "stats" && <Stats />}
-        {view.tab === "settings" && <SettingsScreen toast={toast} onPro={() => setProOpen(true)} onReplayTutorial={() => setView({ kind: "onboarding" })} />}
+        {view.tab === "settings" && (
+          <SettingsScreen toast={toast} onPro={() => setProOpen(true)} onReplayTutorial={() => setView({ kind: "onboarding" })} onAccount={() => setAccountOpen(true)} />
+        )}
         <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-xl border-t border-ash/60 bg-obsidian/95 pb-[env(safe-area-inset-bottom)]" aria-label="Main">
           {(
             [
@@ -139,6 +152,7 @@ export default function App() {
       {body}
       <ProSheet open={proOpen} onClose={() => setProOpen(false)} toast={toast} />
       <SubmitFactSheet open={submitOpen} onClose={() => setSubmitOpen(false)} toast={toast} />
+      {cloudEnabled && <AccountSheet open={accountOpen} onClose={() => setAccountOpen(false)} toast={toast} />}
       <Toast message={toastMsg} />
     </div>
   );

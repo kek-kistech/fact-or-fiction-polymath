@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { FACTS } from "../src/data";
 import { DISCIPLINES } from "../src/game/types";
-import { dailyDeck, dailyNumber, DAILY_SIZE } from "../src/game/daily";
+import { dailyDeck, dailyNumber, DAILY_SIZE, formatCountdown } from "../src/game/daily";
 import { buildDeck, reviewDeck } from "../src/game/deck";
-import { levelFromXp, xpForCorrect, xpToReach } from "../src/game/xp";
-import { emptyProgress, finishRound, normalizeProgress, recordAnswer, currentDailyStreak } from "../src/game/progress";
+import { levelFromXp, toRoman, xpForCorrect, xpToReach } from "../src/game/xp";
+import { emptyProgress, finishRound, normalizeProgress, recordAnswer, currentDailyStreak, mergeProgress } from "../src/game/progress";
 import { mulberry32 } from "../src/game/rng";
-import { shareText } from "../src/game/share";
+import { dailyShareText, shareText } from "../src/game/share";
 
 describe("fact bank", () => {
   it("has unique ids and statements", () => {
@@ -130,5 +130,54 @@ describe("fact submissions", () => {
     expect(checkSubmission({ ...good, statement: "Is honey edible forever?" }).length).toBeGreaterThan(0);
     expect(checkSubmission({ ...good, source: "my teacher" }).length).toBe(1);
     expect(checkSubmission({ ...good, statement: FACTS[0].statement })).toContain("That card is already in the game.");
+  });
+});
+
+describe("home helpers", () => {
+  it("formats levels as Roman numerals", () => {
+    expect([1, 3, 4, 9, 14, 40].map(toRoman)).toEqual(["I", "III", "IV", "IX", "XIV", "XL"]);
+  });
+
+  it("formats the daily countdown without empty hours", () => {
+    expect(formatCountdown(6 * 3_600_000 + 12 * 60_000)).toBe("6h 12m");
+    expect(formatCountdown(42 * 60_000 + 5_000)).toBe("42m");
+    expect(formatCountdown(30_000)).toBe("under a minute");
+  });
+
+  it("rebuilds the daily share grid from the stored result", () => {
+    expect(dailyShareText(19, "1101", "https://x.test/")).toBe("Fact or Fiction: Polymath · Daily #19 · 3/4\n🟩🟩🟥🟩\nhttps://x.test/");
+  });
+});
+
+describe("cloud merge", () => {
+  it("keeps the best of both devices", () => {
+    const phone = {
+      ...emptyProgress(),
+      xp: 300,
+      blitzHigh: 9,
+      cards: { a: { seen: 2, correct: 1, missed: true, lastSeen: 10 } },
+      daily: { "18": "1111111111" },
+      dailyStreak: 3,
+      lastDailyNumber: 18,
+      achievements: ["first"],
+    };
+    const cloud = {
+      ...emptyProgress(),
+      xp: 500,
+      blitzHigh: 4,
+      cards: { a: { seen: 1, correct: 1, missed: false, lastSeen: 20 }, b: { seen: 1, correct: 1, missed: false, lastSeen: 5 } },
+      daily: { "19": "1010101010" },
+      dailyStreak: 1,
+      lastDailyNumber: 19,
+      achievements: ["blitz"],
+    };
+    const m = mergeProgress(phone, cloud);
+    expect(m.xp).toBe(500);
+    expect(m.blitzHigh).toBe(9);
+    expect(Object.keys(m.cards).sort()).toEqual(["a", "b"]);
+    expect(m.cards.a).toEqual({ seen: 2, correct: 1, missed: false, lastSeen: 20 });
+    expect(Object.keys(m.daily).sort()).toEqual(["18", "19"]);
+    expect([m.dailyStreak, m.lastDailyNumber]).toEqual([1, 19]);
+    expect(m.achievements.sort()).toEqual(["blitz", "first"]);
   });
 });

@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Progress, Settings } from "./game/types";
-import { emptyProgress, normalizeProgress } from "./game/progress";
+import { emptyProgress, mergeProgress, normalizeProgress } from "./game/progress";
+import { cloudEnabled } from "./platform/config";
+import * as account from "./platform/account";
 import { loadJson, removeKey, saveJson } from "./platform/storage";
 import { setFeedbackPrefs } from "./platform/feedback";
 import { initPurchases } from "./platform/purchases";
@@ -19,6 +21,15 @@ interface Store {
   updateSettings: (patch: Partial<Settings>) => void;
   setPro: (pro: boolean) => void;
   resetProgress: () => Promise<void>;
+  /** Optional cloud save. `enabled` is false when no backend is configured. */
+  cloud: {
+    enabled: boolean;
+    email: string | null;
+    status: "idle" | "syncing" | "saved" | "offline";
+    createAccount: (email: string, password: string) => Promise<"signed-in" | "confirm-email">;
+    signIn: (email: string, password: string) => Promise<void>;
+    signOut: () => Promise<void>;
+  };
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -29,6 +40,53 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [isPro, setPro] = useState(false);
   const progressRef = useRef(progress);
+  const [session, setSession] = useState<account.Session | null>(null);
+  const sessionRef = useRef<account.Session | null>(null);
+  const [cloudStatus, setCloudStatus] = useState<Store["cloud"]["status"]>("idle");
+  const pushTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const applyProgress = useCallback((next: Progress) => {
+    progressRef.current = next;
+    setProgress(next);
+    void saveJson(PROGRESS_KEY, next);
+  }, []);
+
+  /** Pull the cloud copy, merge it with this device, and push the result back. */
+  const syncNow = useCallback(async () => {
+    const s = await account.currentSession();
+    sessionRef.current = s;
+    setSession(s);
+    if (!s) return;
+    setCloudStatus("syncing");
+    try {
+      const remote = await account.pullProgress(s);
+      const merged = remote ? mergeProgress(progressRef.current, normalizeProgress(remote)) : progressRef.current;
+      applyProgress(merged);
+      await account.pushProgress(s, merged);
+      setCloudStatus("saved");
+    } catch {
+      setCloudStatus("offline");
+    }
+  }, [applyProgress]);
+
+  const schedulePush = useCallback(() => {
+    if (!sessionRef.current) return;
+    clearTimeout(pushTimer.current);
+    pushTimer.current = setTimeout(() => {
+      void (async () => {
+        const s = await account.currentSession();
+        sessionRef.current = s;
+        if (!s) return setSession(null);
+        setCloudStatus("syncing");
+        try {
+          await account.pushProgress(s, progressRef.current);
+          setCloudStatus("saved");
+        } catch {
+          setCloudStatus("offline");
+        }
+      })();
+    }, 1500);
+  }, []);
 
   useEffect(() => {
     void (async () => {
@@ -40,6 +98,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setSettings(merged);
       setFeedbackPrefs(merged);
       setLoaded(true);
+      if (cloudEnabled) void syncNow();
       const pro = await initPurchases();
       setPro(pro);
       if (!pro) void initAds();
@@ -47,11 +106,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateProgress = useCallback((fn: (p: Progress) => Progress) => {
-    const next = fn(progressRef.current);
-    progressRef.current = next;
-    setProgress(next);
-    void saveJson(PROGRESS_KEY, next);
-  }, []);
+    applyProgress(fn(progressRef.current));
+    schedulePush();
+  }, [applyProgress, schedulePush]);
 
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((prev) => {
@@ -67,11 +124,38 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     progressRef.current = fresh;
     setProgress(fresh);
     await removeKey(PROGRESS_KEY);
-  }, []);
+    schedulePush();
+  }, [schedulePush]);
+
+  const cloud = useMemo<Store["cloud"]>(
+    () => ({
+      enabled: cloudEnabled,
+      email: session?.email ?? null,
+      status: cloudStatus,
+      createAccount: async (email, password) => {
+        const s = await account.signUp(email, password);
+        if (!s) return "confirm-email";
+        await syncNow();
+        return "signed-in";
+      },
+      signIn: async (email, password) => {
+        await account.signIn(email, password);
+        await syncNow();
+      },
+      signOut: async () => {
+        clearTimeout(pushTimer.current);
+        await account.signOut(sessionRef.current);
+        sessionRef.current = null;
+        setSession(null);
+        setCloudStatus("idle");
+      },
+    }),
+    [session, cloudStatus, syncNow],
+  );
 
   const value = useMemo(
-    () => ({ loaded, progress, settings, isPro, updateProgress, updateSettings, setPro, resetProgress }),
-    [loaded, progress, settings, isPro, updateProgress, updateSettings, resetProgress],
+    () => ({ loaded, progress, settings, isPro, updateProgress, updateSettings, setPro, resetProgress, cloud }),
+    [loaded, progress, settings, isPro, updateProgress, updateSettings, resetProgress, cloud],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
