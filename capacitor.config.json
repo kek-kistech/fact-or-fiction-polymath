@@ -1,0 +1,6 @@
+{
+  "appId": "com.kwasi.factorfiction.polymath",
+  "appName": "Fact or Fiction: Polymath",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}

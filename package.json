@@ -1,0 +1,18 @@
+{
+  "name": "fact-or-fiction-polymath",
+  "version": "1.0.0",
+  "description": "Mobile-first Fact or Fiction quiz game across 10 core disciplines (PWA + Capacitor Android/iOS).",
+  "scripts": {
+    "cap:sync": "npx cap sync",
+    "cap:android": "npx cap open android",
+    "cap:ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/ios": "^6.0.0"
+  }
+}

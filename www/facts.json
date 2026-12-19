@@ -1,0 +1,38 @@
+[
+  {
+    "discipline": "Astronomy",
+    "statement": "A day on Venus is longer than a year on Venus.",
+    "isFact": true,
+    "explanation": "Venus takes about 243 Earth days to rotate once on its axis, but only about 225 Earth days to orbit the Sun."
+  },
+  {
+    "discipline": "Astronomy",
+    "statement": "The Sun is the largest star in the Milky Way galaxy.",
+    "isFact": false,
+    "explanation": "The Sun is a medium-sized G-type main-sequence star; hypergiant stars like UY Scuti and VY Canis Majoris are hundreds of times wider."
+  },
+  {
+    "discipline": "Biology",
+    "statement": "Human red blood cells do not contain a nucleus.",
+    "isFact": true,
+    "explanation": "Mature mammalian red blood cells expel their nucleus to make more room for oxygen-carrying hemoglobin."
+  },
+  {
+    "discipline": "Biology",
+    "statement": "Sharks have skeletons made entirely of hard bone.",
+    "isFact": false,
+    "explanation": "Sharks have skeletons made of cartilage, which is lighter and more flexible than bone."
+  },
+  {
+    "discipline": "Music Theory",
+    "statement": "A standard modern piano has 88 keys.",
+    "isFact": true,
+    "explanation": "It consists of 52 white keys and 36 black keys spanning just over seven octaves."
+  },
+  {
+    "discipline": "Music Theory",
+    "statement": "A musical octave doubles the pitch name without changing its frequency.",
+    "isFact": false,
+    "explanation": "Moving up one octave doubles the sound wave's frequency\u2014for example, A4 is 440 Hz and A5 is 880 Hz."
+  }
+]
