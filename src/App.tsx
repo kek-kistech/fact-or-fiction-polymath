@@ -18,6 +18,7 @@ import { ProSheet, SettingsScreen } from "./screens/Settings";
 import { Onboarding } from "./screens/Onboarding";
 import { SubmitFactSheet } from "./screens/SubmitFact";
 import { Toast } from "./components/ui";
+import { AstrolabeIcon, DialIcon, PorticoIcon } from "./components/icons";
 
 type Tab = "home" | "stats" | "settings";
 type View = { kind: "tab"; tab: Tab } | { kind: "play"; config: PlayConfig; key: number } | { kind: "results"; result: RoundResult; config: PlayConfig; earned: Achievement[]; leveledUp: boolean } | { kind: "onboarding" };
@@ -109,22 +110,22 @@ export default function App() {
         {view.tab === "home" && <Home onPlay={startPlay} onPro={() => setProOpen(true)} onSubmitFact={() => setSubmitOpen(true)} />}
         {view.tab === "stats" && <Stats />}
         {view.tab === "settings" && <SettingsScreen toast={toast} onPro={() => setProOpen(true)} onReplayTutorial={() => setView({ kind: "onboarding" })} />}
-        <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-xl border-t border-white/10 bg-ink-900/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md" aria-label="Main">
+        <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-xl border-t border-ash/60 bg-obsidian/95 pb-[env(safe-area-inset-bottom)]" aria-label="Main">
           {(
             [
-              ["home", "🏠", "Play"],
-              ["stats", "📊", "Progress"],
-              ["settings", "⚙️", "Settings"],
+              ["home", PorticoIcon, "Play"],
+              ["stats", AstrolabeIcon, "Progress"],
+              ["settings", DialIcon, "Settings"],
             ] as const
-          ).map(([tab, icon, label]) => (
+          ).map(([tab, TabIcon, label]) => (
             <button
               key={tab}
               type="button"
               aria-current={view.tab === tab ? "page" : undefined}
               onClick={() => setView({ kind: "tab", tab })}
-              className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium transition ${view.tab === tab ? "text-amber-300" : "text-slate-400 hover:text-slate-200"}`}
+              className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium transition ${view.tab === tab ? "text-brass" : "text-stone hover:text-parchment"}`}
             >
-              <span className={`text-xl transition ${view.tab === tab ? "" : "opacity-60 grayscale"}`}>{icon}</span>
+              <TabIcon size={24} />
               {label}
             </button>
           ))}
