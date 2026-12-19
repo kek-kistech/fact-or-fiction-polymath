@@ -7,7 +7,7 @@ import { DISCIPLINE_META } from "../disciplines";
 import { useStore } from "../store";
 import { levelFromXp, toRoman } from "../game/xp";
 import { Button, Sheet } from "../components/ui";
-import { BookmarkIcon, CompassIcon, DisciplineIcon, FlameIcon, HourglassIcon, QuillIcon, RevisitIcon } from "../components/icons";
+import { BookmarkIcon, CompassIcon, DisciplineIcon, FlameIcon, HourglassIcon, QuillIcon, RevisitIcon, RuleOrnament } from "../components/icons";
 import type { PlayConfig } from "./Play";
 
 function useCountdown() {
@@ -49,10 +49,21 @@ export function Home({ onPlay, onPro, onSubmitFact }: { onPlay: (c: PlayConfig) 
     <div className="flex-1 overflow-y-auto px-5 pb-28 pt-[max(1.25rem,env(safe-area-inset-top))]">
       <header>
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-[13px] font-semibold uppercase tracking-[0.18em] text-brass">Fact or Fiction</p>
-            <h1 className="font-display text-3xl font-bold leading-tight tracking-[-0.02em] text-parchment">Polymath</h1>
-          </div>
+          <h1 aria-label="Fact or Fiction: Polymath" className="font-display leading-none">
+            {/* Antique title plate: engraved small caps, a swash italic "or", and an engraver's rule. */}
+            <span aria-hidden="true" className="flex items-center gap-1.5 text-brass [text-shadow:0_1px_0_rgba(0,0,0,0.65)]">
+              <span className="text-[14px] font-semibold uppercase tracking-[0.3em] [font-variation-settings:'opsz'_14,'SOFT'_0,'WONK'_0]">Fact</span>
+              <span className="-ml-1 text-[19px] italic text-brass-soft [font-variation-settings:'opsz'_72,'SOFT'_100,'WONK'_1]">or</span>
+              <span className="text-[14px] font-semibold uppercase tracking-[0.3em] [font-variation-settings:'opsz'_14,'SOFT'_0,'WONK'_0]">Fiction</span>
+              <RuleOrnament width={40} className="ml-0.5 text-brass/70" />
+            </span>
+            <span
+              aria-hidden="true"
+              className="mt-1.5 block text-[34px] font-semibold tracking-[-0.02em] text-parchment [font-variation-settings:'opsz'_144,'SOFT'_50,'WONK'_1]"
+            >
+              Polymath
+            </span>
+          </h1>
           <div className="flex items-center gap-2 rounded-xl border border-ash/70 bg-gallery px-3 py-2" title="Daily streak">
             <FlameIcon size={22} className="text-brass" />
             <div className="leading-tight">

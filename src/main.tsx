@@ -1,7 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/plus-jakarta-sans";
-import "@fontsource-variable/fraunces";
+// Full-axis Fraunces (opsz, SOFT, WONK) for the antique wordmark and optical sizing.
+import "@fontsource-variable/fraunces/full.css";
+import "@fontsource-variable/fraunces/full-italic.css";
 import "./index.css";
 import App from "./App";
 import { StoreProvider } from "./store";

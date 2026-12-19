@@ -197,3 +197,14 @@ const DISCIPLINE_PATHS: Record<Discipline, ReactNode> = {
 export function DisciplineIcon({ discipline, ...rest }: IconProps & { discipline: Discipline }) {
   return <Icon {...rest}>{DISCIPLINE_PATHS[discipline]}</Icon>;
 }
+
+/** Engraver's rule: a hairline ending in a lozenge and a dot, for the wordmark. */
+export function RuleOrnament({ width = 44, className = "" }: { width?: number; className?: string }) {
+  return (
+    <svg width={width} height={10} viewBox={`0 0 ${width} 10`} fill="none" aria-hidden="true" focusable="false" className={className}>
+      <path d={`M0 5H${width - 14}`} stroke="currentColor" strokeWidth={1} />
+      <path d={`M${width - 14} 5l4-3.5 4 3.5-4 3.5Z`} stroke="currentColor" strokeWidth={1} strokeLinejoin="round" />
+      <circle cx={width - 2} cy={5} r={1.25} fill="currentColor" />
+    </svg>
+  );
+}
