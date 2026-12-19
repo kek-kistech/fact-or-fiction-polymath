@@ -217,3 +217,10 @@ export const ArchiveIcon = (p: IconProps) => (
     <path d="M10 12h4" />
   </Icon>
 );
+
+/** Close (sheets and dialogs). */
+export const CloseIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Icon>
+);

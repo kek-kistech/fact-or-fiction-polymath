@@ -66,7 +66,7 @@ export function Home({ onPlay, onPro, onSubmitFact, onHowToPlay, onAccount, toas
   };
 
   return (
-    <div className="flex-1 overflow-y-auto px-5 pb-28 pt-[max(1.25rem,env(safe-area-inset-top))]">
+    <main className="flex-1 overflow-y-auto px-5 pb-28 pt-[max(1.25rem,env(safe-area-inset-top))]">
       <header>
         <div className="flex items-start justify-between gap-3">
           <h1 aria-label="Fact or Fiction: Polymath" className="font-display leading-none">
@@ -149,9 +149,21 @@ export function Home({ onPlay, onPro, onSubmitFact, onHowToPlay, onAccount, toas
               <h2 className="font-display mt-1 text-2xl font-bold tabular-nums tracking-[-0.02em] text-parchment">
                 {todays.split("").filter((c) => c === "1").length}/{todays.length} today
               </h2>
-              <div className="mt-2 flex gap-1">
+              {/* Shape as well as colour: a tick for right, a cross for wrong. */}
+              <div
+                role="img"
+                aria-label={`${todays.split("").filter((c) => c === "1").length} of ${todays.length} correct: ${todays
+                  .split("")
+                  .map((c) => (c === "1" ? "right" : "wrong"))
+                  .join(", ")}`}
+                className="mt-2 flex gap-1"
+              >
                 {todays.split("").map((c, i) => (
-                  <span key={i} className={`h-4 w-4 rounded-sm ${c === "1" ? "bg-emerald" : "bg-terracotta"}`} />
+                  <span key={i} className={`flex h-5 w-5 items-center justify-center rounded-sm text-obsidian ${c === "1" ? "bg-emerald" : "bg-terracotta"}`}>
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
+                      {c === "1" ? <path d="M2.5 6.2 5 8.5l4.5-5" /> : <path d="M3 3l6 6M9 3 3 9" />}
+                    </svg>
+                  </span>
                 ))}
               </div>
               <p className="mt-3 text-sm tabular-nums text-stone">Next challenge in {countdown}</p>
@@ -192,7 +204,8 @@ export function Home({ onPlay, onPro, onSubmitFact, onHowToPlay, onAccount, toas
       </section>
 
       {/* MODES */}
-      <section className="mt-4 grid grid-cols-2 gap-3">
+      <h2 className="sr-only">Modes</h2>
+      <section aria-label="Modes" className="mt-4 grid grid-cols-2 gap-3">
         <button type="button" onClick={() => setPicker("classic")} className="rounded-3xl border border-ash/60 bg-gallery p-4 text-left transition hover:bg-velvet active:scale-[0.98]">
           <BookmarkIcon size={28} className="text-brass" />
           <h3 className="mt-2 font-semibold text-parchment">Classic</h3>
@@ -333,6 +346,6 @@ export function Home({ onPlay, onPro, onSubmitFact, onHowToPlay, onAccount, toas
           })}
         </div>
       </Sheet>
-    </div>
+    </main>
   );
 }

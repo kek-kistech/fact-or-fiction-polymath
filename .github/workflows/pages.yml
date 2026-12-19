@@ -35,6 +35,9 @@ jobs:
           BASE_PATH: ${{ vars.SITE_URL && '/' || format('/{0}/', github.event.repository.name) }}
           VITE_SITE_URL: ${{ vars.SITE_URL || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
           VITE_PRIVACY_URL: ${{ vars.SITE_URL || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}privacy.html
+          # Optional cloud save: repository variables from your Supabase project (both are public client values).
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

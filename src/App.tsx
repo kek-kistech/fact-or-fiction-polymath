@@ -25,7 +25,7 @@ type Tab = "home" | "stats" | "settings";
 type View = { kind: "tab"; tab: Tab } | { kind: "play"; config: PlayConfig; key: number } | { kind: "results"; result: RoundResult; config: PlayConfig; earned: Achievement[]; leveledUp: boolean } | { kind: "onboarding" };
 
 export default function App() {
-  const { loaded, progress, settings, updateProgress, updateSettings, isPro } = useStore();
+  const { loaded, progress, settings, updateProgress, updateSettings, isPro, saveFailed, cloud } = useStore();
   const [view, setView] = useState<View>({ kind: "tab", tab: "home" });
   const [proOpen, setProOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
@@ -50,6 +50,12 @@ export default function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
+
+  // Tell the player once if this device can't save their progress (e.g. storage full or private browsing).
+  useEffect(() => {
+    if (saveFailed) toast(cloud.email ? "This device couldn't save progress. Your account still has it." : "Progress couldn't be saved on this device");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saveFailed]);
 
   // Android hardware back button.
   useEffect(() => {

@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { CloseIcon } from "./icons";
 import { levelFromXp } from "../game/xp";
 import type { ImageCredit } from "../data";
 
@@ -34,7 +35,7 @@ export function Button({ variant = "primary", className = "", ...rest }: ButtonH
   return (
     <button
       type="button"
-      className={`min-h-12 rounded-2xl px-5 font-semibold transition active:scale-[0.97] disabled:opacity-40 disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${VARIANTS[variant]} ${className}`}
+      className={`min-h-12 rounded-2xl px-5 font-semibold transition active:scale-[0.97] disabled:opacity-40 disabled:active:scale-100 ${VARIANTS[variant]} ${className}`}
       {...rest}
     />
   );
@@ -59,18 +60,74 @@ export function LevelBar({ xp, compact = false }: { xp: number; compact?: boolea
   );
 }
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Bottom sheet (centred dialog on wide screens). Behaves as a real modal: focus moves inside on open,
+ * Tab stays inside, Esc closes, and focus returns to whatever opened it.
+ */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const node = panel.current;
+    const items = () => [...(node?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
+    // Focus the dialog itself: screen readers announce its title, and no keyboard pops up on touch.
+    node?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeRef.current();
+        return;
+      }
+      if (e.key !== "Tab" || !node) return;
+      const list = items();
+      if (!list.length) return;
+      const first = list[0];
+      const last = list[list.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !node.contains(document.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !node.contains(document.activeElement))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      if (opener && document.contains(opener)) opener.focus();
+    };
+  }, [open]);
+
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-obsidian/80 sm:items-center" onClick={onClose}>
       <div
-        className="animate-sheet max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-white/10 bg-ink-800 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl"
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sheet-title"
+        tabIndex={-1}
+        className="animate-sheet max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-ash/70 bg-gallery p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_rgba(0,0,0,0.5)] focus:outline-none sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-xl font-bold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="h-10 w-10 rounded-full text-slate-400 hover:bg-white/10 hover:text-white">
-            ✕
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 id="sheet-title" className="font-display text-xl font-bold tracking-[-0.02em] text-parchment">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="-mr-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-stone hover:bg-velvet hover:text-parchment"
+          >
+            <CloseIcon size={22} />
           </button>
         </div>
         {children}
