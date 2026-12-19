@@ -29,14 +29,14 @@ Ten new cards every day, the same for every player. Build your day streak and sh
 How many can you get in 60 seconds? Wrong answers cost you time.
 
 **Learn smarter**
-Polymath remembers which cards you missed and brings them back, using the same spacing effect that memory researchers recommend.
+Polymath remembers which cards you missed and brings them back, using the same spacing effect that memory researchers recommend. Review mode lets you replay every card you've missed.
 
 **Level up**
 Earn XP for every correct answer, with bonuses for harder cards and long streaks. Climb from Curious Mind to Polymath, track your mastery in each discipline, and unlock achievements.
 
 **Polymath Pro** (optional one-time purchase)
 • No ads
-• Review mode for every card you've missed
+• Submit your own facts for the developer to review and add
 • Double XP after every round
 
 No account needed. Your progress stays on your device. Works offline.
@@ -75,4 +75,4 @@ No violence, sexual content, profanity, drugs, gambling or user-generated conten
 
 ## Review notes (App Store)
 
-> No login is required. "Polymath Pro" is a non-consumable in-app purchase that removes ads, unlocks Review mode and doubles XP. Restore Purchases is available in Settings.
+> No login is required. "Polymath Pro" is a non-consumable in-app purchase that removes ads, lets players email fact suggestions to the developer for review, and doubles XP. Restore Purchases is available in Settings.

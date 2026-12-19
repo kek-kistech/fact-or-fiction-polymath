@@ -8,7 +8,7 @@ const env = import.meta.env;
 /** Public URL used in share messages and for the privacy policy. */
 export const SITE_URL: string = env.VITE_SITE_URL || "https://github.com/";
 export const PRIVACY_URL: string = env.VITE_PRIVACY_URL || `${SITE_URL.replace(/\/$/, "")}/privacy.html`;
-export const SUPPORT_EMAIL: string = env.VITE_SUPPORT_EMAIL || "";
+export const SUPPORT_EMAIL: string = env.VITE_SUPPORT_EMAIL || "kwasi.k.essah@gmail.com";
 
 /**
  * Google's public test ad units. They are used automatically until real unit IDs are

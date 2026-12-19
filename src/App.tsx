@@ -16,6 +16,7 @@ import { Results } from "./screens/Results";
 import { Stats } from "./screens/Stats";
 import { ProSheet, SettingsScreen } from "./screens/Settings";
 import { Onboarding } from "./screens/Onboarding";
+import { SubmitFactSheet } from "./screens/SubmitFact";
 import { Toast } from "./components/ui";
 
 type Tab = "home" | "stats" | "settings";
@@ -25,6 +26,7 @@ export default function App() {
   const { loaded, progress, settings, updateProgress, updateSettings, isPro } = useStore();
   const [view, setView] = useState<View>({ kind: "tab", tab: "home" });
   const [proOpen, setProOpen] = useState(false);
+  const [submitOpen, setSubmitOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const viewRef = useRef(view);
@@ -104,7 +106,7 @@ export default function App() {
   } else {
     body = (
       <>
-        {view.tab === "home" && <Home onPlay={startPlay} onPro={() => setProOpen(true)} />}
+        {view.tab === "home" && <Home onPlay={startPlay} onPro={() => setProOpen(true)} onSubmitFact={() => setSubmitOpen(true)} />}
         {view.tab === "stats" && <Stats />}
         {view.tab === "settings" && <SettingsScreen toast={toast} onPro={() => setProOpen(true)} onReplayTutorial={() => setView({ kind: "onboarding" })} />}
         <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-xl border-t border-white/10 bg-ink-900/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md" aria-label="Main">
@@ -135,6 +137,7 @@ export default function App() {
     <div className="mx-auto flex min-h-[100dvh] w-full max-w-xl flex-col">
       {body}
       <ProSheet open={proOpen} onClose={() => setProOpen(false)} toast={toast} />
+      <SubmitFactSheet open={submitOpen} onClose={() => setSubmitOpen(false)} toast={toast} />
       <Toast message={toastMsg} />
     </div>
   );

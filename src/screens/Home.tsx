@@ -19,7 +19,7 @@ function useCountdown() {
   return `${h}h ${m}m`;
 }
 
-export function Home({ onPlay, onPro }: { onPlay: (c: PlayConfig) => void; onPro: () => void }) {
+export function Home({ onPlay, onPro, onSubmitFact }: { onPlay: (c: PlayConfig) => void; onPro: () => void; onSubmitFact: () => void }) {
   const { progress, isPro } = useStore();
   const [picker, setPicker] = useState<null | "classic" | "blitz">(null);
   const today = dailyNumber();
@@ -97,16 +97,30 @@ export function Home({ onPlay, onPro }: { onPlay: (c: PlayConfig) => void; onPro
 
       <button
         type="button"
-        onClick={() => (isPro ? onPlay({ mode: "review", discipline: "All" }) : onPro())}
-        disabled={isPro && missedCount === 0}
+        onClick={() => onPlay({ mode: "review", discipline: "All" })}
+        disabled={missedCount === 0}
         className="mt-3 flex w-full items-center gap-4 rounded-3xl border border-white/10 bg-white/5 p-4 text-left transition hover:bg-white/10 active:scale-[0.99] disabled:opacity-50"
       >
         <div className="text-3xl">🔁</div>
         <div className="flex-1">
           <h3 className="font-semibold">
-            Review mistakes {!isPro && <span className="ml-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-bold text-amber-300">PRO</span>}
+            Review mistakes
           </h3>
           <p className="text-[13px] text-slate-400">{missedCount ? `${missedCount} card${missedCount > 1 ? "s" : ""} to revisit` : "Nothing to review yet"}</p>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => (isPro ? onSubmitFact() : onPro())}
+        className="mt-3 flex w-full items-center gap-4 rounded-3xl border border-white/10 bg-white/5 p-4 text-left transition hover:bg-white/10 active:scale-[0.99]"
+      >
+        <div className="text-3xl">✍️</div>
+        <div className="flex-1">
+          <h3 className="font-semibold">
+            Submit a fact {!isPro && <span className="ml-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-bold text-amber-300">PRO</span>}
+          </h3>
+          <p className="text-[13px] text-slate-400">Suggest a card for the developer to review</p>
         </div>
       </button>
 

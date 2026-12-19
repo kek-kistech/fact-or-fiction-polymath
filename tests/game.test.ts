@@ -121,3 +121,14 @@ describe("share text", () => {
     expect(t).not.toContain("statement");
   });
 });
+
+import { checkSubmission } from "../src/screens/SubmitFact";
+describe("fact submissions", () => {
+  const good = { discipline: "Science" as const, statement: "Honey found in ancient Egyptian tombs was still edible.", isFact: true, explanation: "Honey's low moisture and acidity stop microbes from growing, so it keeps for thousands of years.", source: "https://example.org/honey" };
+  it("accepts a complete submission", () => expect(checkSubmission(good)).toEqual([]));
+  it("rejects questions, missing sources and duplicates", () => {
+    expect(checkSubmission({ ...good, statement: "Is honey edible forever?" }).length).toBeGreaterThan(0);
+    expect(checkSubmission({ ...good, source: "my teacher" }).length).toBe(1);
+    expect(checkSubmission({ ...good, statement: FACTS[0].statement })).toContain("That card is already in the game.");
+  });
+});

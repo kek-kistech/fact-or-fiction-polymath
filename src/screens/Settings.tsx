@@ -34,7 +34,7 @@ export function ProSheet({ open, onClose, toast }: { open: boolean; onClose: () 
       <ul className="space-y-3">
         {[
           ["🚫", "No ads", "Play without interruptions"],
-          ["🔁", "Review mode", "Replay every card you've missed"],
+          ["✍️", "Submit facts", "Suggest new cards for the developer to review and add"],
           ["✨", "Double XP", "Double every round's XP without watching ads"],
           ["❤️", "Support an indie developer", "Help fund new fact packs"],
         ].map(([icon, t, d]) => (
@@ -78,7 +78,7 @@ export function SettingsScreen({ onPro, onReplayTutorial, toast }: { onPro: () =
       {!isPro && (
         <button type="button" onClick={onPro} className="mt-5 w-full rounded-3xl border border-amber-400/40 bg-gradient-to-br from-amber-400/20 to-transparent p-4 text-left">
           <p className="font-display text-lg font-bold text-amber-200">✨ Go Pro</p>
-          <p className="text-sm text-slate-300">No ads, review mode and double XP, for a single one-time purchase.</p>
+          <p className="text-sm text-slate-300">No ads, fact submissions and double XP, for a single one-time purchase.</p>
         </button>
       )}
 

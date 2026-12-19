@@ -25,7 +25,7 @@ You also need a **Mac with Xcode** for iOS builds. If you don't have one, a clou
    - an App Store Connect **non-consumable** (same ID)
 
    Put the public SDK keys in `.env` as `VITE_REVENUECAT_ANDROID_KEY` / `VITE_REVENUECAT_IOS_KEY`.
-3. **Privacy policy:** replace `CONTACT_EMAIL` in `public/privacy.html`, and set `VITE_SUPPORT_EMAIL` in `.env`. GitHub Pages hosts the policy automatically at `https://<user>.github.io/fact-or-fiction-polymath/privacy.html`.
+3. **Privacy policy:** the contact email is set (kwasi.k.essah@gmail.com). Fact submissions from Pro players also arrive at this address. GitHub Pages hosts the policy automatically at `https://<user>.github.io/fact-or-fiction-polymath/privacy.html`.
 4. **App ID:** the bundle ID is `com.kwasi.factorfiction.polymath`. It can't be changed after the first upload, so change it now (in `capacitor.config.ts`, `android/app/build.gradle` and the Xcode project) if you want a different one.
 
 ## 2. Android release build
@@ -81,5 +81,5 @@ Declarations you will be asked for (answers for this build are in STORE_LISTING.
 - [ ] Real AdMob IDs set, and test ads seen on a real device
 - [ ] Pro purchase tested with a Play licence tester / App Store sandbox account
 - [ ] "Restore purchases" works after a reinstall
-- [ ] Privacy policy URL is live and has your contact email
+- [ ] Privacy policy URL is live
 - [ ] Version name and code increased

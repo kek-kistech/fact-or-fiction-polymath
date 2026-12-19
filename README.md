@@ -15,7 +15,8 @@ Swipe right for **Fact** and left for **Fiction**. Every card explains the real 
 - **Daily Challenge:** 10 cards, the same for every player each day (deterministic seeded shuffle), with a day streak and a shareable 🟩🟥 grid.
 - **Classic:** 10-card rounds in any discipline. A light **spaced-repetition** scheduler puts new cards first and brings back cards you missed.
 - **Blitz:** answer as many as you can in 60 seconds. Wrong answers cost 3 seconds.
-- **Review mistakes:** replay every card you got wrong (Pro).
+- **Review mistakes:** replay every card you got wrong.
+- **Submit a fact (Pro):** players suggest new cards with a source link; submissions are validated in-app and sent to the developer for review.
 - **Progression:** XP scaled by difficulty and streak, a 10-tier level curve, per-discipline mastery, and 10 achievements.
 - **159 hand-written, explained facts** across Science, History, Mathematics, Geography, Literature, Technology, Philosophy, Economics, Art History and Psychology, with schema validation in CI.
 - **Native feel:** pointer-based swipe physics, haptics, synthesized sound effects (no audio files), Android back-button handling, safe-area aware layout, reduced-motion support and offline play.
