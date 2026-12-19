@@ -128,3 +128,12 @@ export async function pushProgress(session: Session, progress: Progress): Promis
     body: JSON.stringify({ user_id: session.userId, data: progress, updated_at: new Date().toISOString() }),
   });
 }
+
+/**
+ * Permanently deletes the signed-in account and its saved progress (the `delete_my_account`
+ * database function in docs/cloud-save.md), then clears the local session.
+ */
+export async function deleteAccount(session: Session): Promise<void> {
+  await request("/rest/v1/rpc/delete_my_account", { method: "POST", headers: headers(session.accessToken), body: "{}" });
+  await removeKey(SESSION_KEY);
+}

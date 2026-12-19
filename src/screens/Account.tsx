@@ -21,10 +21,26 @@ export function AccountSheet({ open, onClose, toast }: { open: boolean; onClose:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmSent, setConfirmSent] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const removeAccount = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await cloud.deleteAccount();
+      toast("Account deleted. Your progress stays on this device.");
+      close();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't delete the account. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const close = () => {
     setError(null);
     setConfirmSent(false);
+    setConfirmDelete(false);
     setPassword("");
     onClose();
   };
@@ -82,6 +98,40 @@ export function AccountSheet({ open, onClose, toast }: { open: boolean; onClose:
         >
           Sign out
         </Button>
+
+        <div className="mt-6 border-t border-ash/60 pt-4">
+          {!confirmDelete ? (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="min-h-12 w-full rounded-xl text-sm font-semibold text-parchment underline decoration-terracotta decoration-2 underline-offset-4 hover:bg-terracotta/10"
+            >
+              Delete account
+            </button>
+          ) : (
+            <div role="alertdialog" aria-labelledby="delete-title" aria-describedby="delete-body" className="rounded-xl border border-terracotta/60 bg-terracotta/10 p-4">
+              <p id="delete-title" className="font-semibold text-parchment">
+                Delete your account?
+              </p>
+              <p id="delete-body" className="mt-1 text-sm leading-relaxed text-stone">
+                Your email and saved progress are removed from our servers for good. Progress on this device stays until you reset it.
+              </p>
+              {error && (
+                <p role="alert" className="mt-2 text-sm text-parchment">
+                  {error}
+                </p>
+              )}
+              <div className="mt-3 flex gap-2.5">
+                <Button variant="fiction" className="flex-1 bg-terracotta! hover:bg-terracotta/85!" disabled={busy} onClick={removeAccount}>
+                  {busy ? "Deleting…" : "Delete for good"}
+                </Button>
+                <Button variant="ghost" className="text-stone!" onClick={() => setConfirmDelete(false)}>
+                  Keep it
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       </Sheet>
     );
   }

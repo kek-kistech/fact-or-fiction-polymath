@@ -32,6 +32,13 @@ The app talks to [Supabase](https://supabase.com) through its REST endpoints (`s
      for insert with check (auth.uid() = user_id);
    create policy "Players update their own progress" on public.progress
      for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+   -- In-app "Delete account": removes the auth user; the progress row goes with it (on delete cascade).
+   create function public.delete_my_account() returns void
+     language sql security definer set search_path = ''
+     as $$ delete from auth.users where id = auth.uid(); $$;
+   revoke execute on function public.delete_my_account() from public, anon;
+   grant execute on function public.delete_my_account() to authenticated;
    ```
 
 4. Copy the project URL and the **anon public** key (Project Settings → API) into `.env`:
@@ -45,11 +52,11 @@ The app talks to [Supabase](https://supabase.com) through its REST endpoints (`s
 
 5. Rebuild. "Keep your progress safe" appears on Home and "Save your progress" in Settings.
 
+## Account deletion
+
+Players can delete their account in **Settings → Account → Delete account** (with a confirmation step). That calls `delete_my_account()`, which removes the user and their saved progress at once; progress already on the device is kept. The privacy policy (`public/privacy.html#delete-account`) also gives an email route for players who can no longer open the app. Use that page's URL for Google Play's "account deletion" link.
+
 ## Before you turn it on
 
-- **Update the privacy policy** (`public/privacy.html`). It currently says there are no accounts and that progress never leaves the device. Suggested wording to adapt:
-
-  > **Optional account.** If you choose to create an account, we store your email address and your game progress (XP, streaks, statistics and discovered cards) with our hosting provider, Supabase, so you can restore it on another device. You can sign out at any time; to delete your account and its data, email us at the support address below.
-
-- **Store listings:** Apple and Google both require apps that offer account creation to let players delete their account. The simplest first step is the support-email route above; an in-app "Delete account" (a Supabase Edge Function that deletes the `auth.users` row) can follow.
-- **Data safety forms:** declare "email address" and "game progress" as collected, linked to the user, not shared.
+- The privacy policy already covers optional accounts and deletion.
+- **Data safety forms:** declare "email address" and "game progress" as collected, linked to the user, not shared, and deletable on request.

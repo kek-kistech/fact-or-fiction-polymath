@@ -29,6 +29,8 @@ interface Store {
     createAccount: (email: string, password: string) => Promise<"signed-in" | "confirm-email">;
     signIn: (email: string, password: string) => Promise<void>;
     signOut: () => Promise<void>;
+    /** Deletes the account and its cloud copy. Progress on this device is kept. */
+    deleteAccount: () => Promise<void>;
   };
 }
 
@@ -145,6 +147,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         clearTimeout(pushTimer.current);
         await account.signOut(sessionRef.current);
+        sessionRef.current = null;
+        setSession(null);
+        setCloudStatus("idle");
+      },
+      deleteAccount: async () => {
+        clearTimeout(pushTimer.current);
+        const s = await account.currentSession();
+        if (s) await account.deleteAccount(s);
         sessionRef.current = null;
         setSession(null);
         setCloudStatus("idle");
