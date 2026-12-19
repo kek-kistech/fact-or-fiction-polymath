@@ -1,6 +1,26 @@
 node_modules/
+dist/
 .DS_Store
+*.log
+.env
+.env.local
+
+# Android
+android/.gradle/
 android/build/
 android/app/build/
+android/local.properties
+android/keystore.properties
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+*.jks
+*.keystore
+
+# iOS
+ios/App/build/
 ios/DerivedData/
-ios/App/Pods/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+xcuserdata/

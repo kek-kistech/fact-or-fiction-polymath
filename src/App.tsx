@@ -1,0 +1,141 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { App as CapApp } from "@capacitor/app";
+import { SplashScreen } from "@capacitor/splash-screen";
+import { StatusBar, Style } from "@capacitor/status-bar";
+import type { RoundResult } from "./game/types";
+import type { Achievement } from "./game/achievements";
+import { finishRound } from "./game/progress";
+import { levelFromXp } from "./game/xp";
+import { useStore } from "./store";
+import { isNative } from "./platform/config";
+import { maybeShowInterstitial } from "./platform/ads";
+import { feedback } from "./platform/feedback";
+import { Home } from "./screens/Home";
+import { Play, type PlayConfig } from "./screens/Play";
+import { Results } from "./screens/Results";
+import { Stats } from "./screens/Stats";
+import { ProSheet, SettingsScreen } from "./screens/Settings";
+import { Onboarding } from "./screens/Onboarding";
+import { Toast } from "./components/ui";
+
+type Tab = "home" | "stats" | "settings";
+type View = { kind: "tab"; tab: Tab } | { kind: "play"; config: PlayConfig; key: number } | { kind: "results"; result: RoundResult; config: PlayConfig; earned: Achievement[]; leveledUp: boolean } | { kind: "onboarding" };
+
+export default function App() {
+  const { loaded, progress, settings, updateProgress, updateSettings, isPro } = useStore();
+  const [view, setView] = useState<View>({ kind: "tab", tab: "home" });
+  const [proOpen, setProOpen] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const viewRef = useRef(view);
+  viewRef.current = view;
+
+  const toast = useCallback((m: string) => {
+    setToastMsg(m);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToastMsg(null), 2600);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    if (!settings.onboarded) setView({ kind: "onboarding" });
+    if (isNative) {
+      void StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+      void SplashScreen.hide();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
+
+  // Android hardware back button.
+  useEffect(() => {
+    if (!isNative) return;
+    const sub = CapApp.addListener("backButton", () => {
+      const v = viewRef.current;
+      if (v.kind === "tab" && v.tab === "home") void CapApp.exitApp();
+      else setView({ kind: "tab", tab: "home" });
+    });
+    return () => void sub.then((s) => s.remove());
+  }, []);
+
+  const startPlay = (config: PlayConfig) => setView({ kind: "play", config, key: Date.now() });
+
+  const onFinish = useCallback(
+    (result: RoundResult, config: PlayConfig) => {
+      const before = levelFromXp(progress.xp - result.xp).level;
+      let earned: Achievement[] = [];
+      updateProgress((p) => {
+        const r = finishRound(p, result);
+        earned = r.earned;
+        return r.progress;
+      });
+      const leveledUp = levelFromXp(progress.xp).level > before;
+      if (leveledUp || earned.length) feedback("level");
+      setView({ kind: "results", result, config, earned, leveledUp });
+      void maybeShowInterstitial(isPro);
+    },
+    [progress.xp, updateProgress, isPro],
+  );
+
+  if (!loaded) return <div className="flex-1" />;
+
+  let body;
+  if (view.kind === "onboarding") {
+    body = (
+      <Onboarding
+        onDone={() => {
+          updateSettings({ onboarded: true });
+          setView({ kind: "tab", tab: "home" });
+        }}
+      />
+    );
+  } else if (view.kind === "play") {
+    body = <Play key={view.key} config={view.config} onFinish={(r) => onFinish(r, view.config)} onQuit={() => setView({ kind: "tab", tab: "home" })} />;
+  } else if (view.kind === "results") {
+    body = (
+      <Results
+        result={view.result}
+        earned={view.earned}
+        leveledUp={view.leveledUp}
+        toast={toast}
+        onAgain={() => startPlay(view.config)}
+        onHome={() => setView({ kind: "tab", tab: "home" })}
+      />
+    );
+  } else {
+    body = (
+      <>
+        {view.tab === "home" && <Home onPlay={startPlay} onPro={() => setProOpen(true)} />}
+        {view.tab === "stats" && <Stats />}
+        {view.tab === "settings" && <SettingsScreen toast={toast} onPro={() => setProOpen(true)} onReplayTutorial={() => setView({ kind: "onboarding" })} />}
+        <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-xl border-t border-white/10 bg-ink-900/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md" aria-label="Main">
+          {(
+            [
+              ["home", "🏠", "Play"],
+              ["stats", "📊", "Progress"],
+              ["settings", "⚙️", "Settings"],
+            ] as const
+          ).map(([tab, icon, label]) => (
+            <button
+              key={tab}
+              type="button"
+              aria-current={view.tab === tab ? "page" : undefined}
+              onClick={() => setView({ kind: "tab", tab })}
+              className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium transition ${view.tab === tab ? "text-amber-300" : "text-slate-400 hover:text-slate-200"}`}
+            >
+              <span className={`text-xl transition ${view.tab === tab ? "" : "opacity-60 grayscale"}`}>{icon}</span>
+              {label}
+            </button>
+          ))}
+        </nav>
+      </>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex min-h-[100dvh] w-full max-w-xl flex-col">
+      {body}
+      <ProSheet open={proOpen} onClose={() => setProOpen(false)} toast={toast} />
+      <Toast message={toastMsg} />
+    </div>
+  );
+}

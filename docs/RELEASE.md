@@ -1,0 +1,85 @@
+# Release checklist
+
+Steps marked 👤 need you, because they involve your accounts, money, identity or legal declarations. Everything else is already done in the repo.
+
+## 0. One-time accounts 👤
+
+| Account | Cost | Why |
+| --- | --- | --- |
+| [Google Play Console](https://play.google.com/console/signup) | US$25 one-time | Publish on Android. New personal accounts must run a **closed test with at least 12 testers for 14 days** before production access. |
+| [Apple Developer Program](https://developer.apple.com/programs/enroll/) | US$99 / year | Publish on iOS. |
+| [Google AdMob](https://admob.google.com) | Free | Ads revenue. Link it to a payments profile. |
+| [RevenueCat](https://app.revenuecat.com) | Free up to US$2.5k monthly revenue | Validates the Pro purchase on both stores. |
+
+You also need a **Mac with Xcode** for iOS builds. If you don't have one, a cloud Mac service (Codemagic, Ionic Appflow, or GitHub's macOS runners with signing secrets) works too.
+
+## 1. Configure IDs
+
+1. 👤 **AdMob:** create two apps (Android, iOS). In each, create an **Interstitial** unit and a **Rewarded** unit.
+   - Put the four unit IDs in `.env` (copy `.env.example`).
+   - Android app ID: add `ADMOB_APP_ID=ca-app-pub-…~…` to `android/keystore.properties` (see step 2).
+   - iOS app ID: in Xcode → App target → Build Settings, set `ADMOB_APP_ID`.
+   - Until these are set, Google's **test ads** are used automatically.
+2. 👤 **RevenueCat:** create a project with both apps. Create an entitlement named **`pro`** and an offering whose package is **Lifetime**, attached to:
+   - a Play Console **one-time product** (for example `polymath_pro`)
+   - an App Store Connect **non-consumable** (same ID)
+
+   Put the public SDK keys in `.env` as `VITE_REVENUECAT_ANDROID_KEY` / `VITE_REVENUECAT_IOS_KEY`.
+3. **Privacy policy:** replace `CONTACT_EMAIL` in `public/privacy.html`, and set `VITE_SUPPORT_EMAIL` in `.env`. GitHub Pages hosts the policy automatically at `https://<user>.github.io/fact-or-fiction-polymath/privacy.html`.
+4. **App ID:** the bundle ID is `com.kwasi.factorfiction.polymath`. It can't be changed after the first upload, so change it now (in `capacitor.config.ts`, `android/app/build.gradle` and the Xcode project) if you want a different one.
+
+## 2. Android release build
+
+```bash
+# Once: create an upload key. Keep this file and its passwords safe and backed up!
+keytool -genkey -v -keystore ~/polymath-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+Create `android/keystore.properties` (git-ignored):
+
+```properties
+KEYSTORE_FILE=/absolute/path/to/polymath-upload.jks
+KEYSTORE_PASSWORD=…
+KEY_ALIAS=upload
+KEY_PASSWORD=…
+ADMOB_APP_ID=ca-app-pub-XXXXXXXX~YYYYYYYY
+```
+
+```bash
+npm run build && npx cap sync android
+cd android && ./gradlew bundleRelease     # → app/build/outputs/bundle/release/app-release.aab
+```
+
+Increase `VERSION_CODE` (an environment variable) for every upload.
+
+## 3. iOS release build (macOS)
+
+```bash
+npm run build && npx cap sync ios && npx cap open ios
+```
+
+In Xcode, select your Team under Signing & Capabilities, add the **In-App Purchase** capability, set the version, then **Product → Archive → Distribute App**.
+
+## 4. Store listings 👤
+
+Copy text from [STORE_LISTING.md](STORE_LISTING.md). The graphics are in `assets/`:
+
+| Asset | File |
+| --- | --- |
+| Play icon 512×512 | `assets/playstore-icon-512.png` |
+| Play feature graphic 1024×500 | `assets/playstore-feature-graphic-1024x500.png` |
+| Screenshots | Run the app and capture them, or use `docs/screenshots/` as a starting point |
+
+Declarations you will be asked for (answers for this build are in STORE_LISTING.md):
+- Google Play **Data safety** form and Apple **App Privacy** "nutrition label"
+- Content rating questionnaire (IARC)
+- Ads declaration: **yes, contains ads**
+- Target audience: **13+** (choosing under-13 triggers the Families policy, which needs a different ad setup)
+
+## 5. Before you submit
+
+- [ ] Real AdMob IDs set, and test ads seen on a real device
+- [ ] Pro purchase tested with a Play licence tester / App Store sandbox account
+- [ ] "Restore purchases" works after a reinstall
+- [ ] Privacy policy URL is live and has your contact email
+- [ ] Version name and code increased

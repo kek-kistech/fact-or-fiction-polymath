@@ -1,0 +1,87 @@
+import type { Fact, Progress, RoundResult } from "./types";
+import { newlyEarned, type Achievement } from "./achievements";
+
+export function emptyProgress(): Progress {
+  return {
+    version: 1,
+    xp: 0,
+    cards: {},
+    disciplines: {},
+    bestStreak: 0,
+    blitzHigh: 0,
+    roundsPlayed: 0,
+    daily: {},
+    dailyStreak: 0,
+    lastDailyNumber: 0,
+    achievements: [],
+  };
+}
+
+/** Accepts anything from storage and returns a valid Progress. */
+export function normalizeProgress(raw: unknown): Progress {
+  const base = emptyProgress();
+  if (!raw || typeof raw !== "object") return base;
+  const r = raw as Partial<Progress>;
+  const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : d);
+  return {
+    ...base,
+    xp: num(r.xp, 0),
+    cards: r.cards && typeof r.cards === "object" ? r.cards : {},
+    disciplines: r.disciplines && typeof r.disciplines === "object" ? r.disciplines : {},
+    bestStreak: num(r.bestStreak, 0),
+    blitzHigh: num(r.blitzHigh, 0),
+    roundsPlayed: num(r.roundsPlayed, 0),
+    daily: r.daily && typeof r.daily === "object" ? r.daily : {},
+    dailyStreak: num(r.dailyStreak, 0),
+    lastDailyNumber: num(r.lastDailyNumber, 0),
+    achievements: Array.isArray(r.achievements) ? r.achievements.filter((a) => typeof a === "string") : [],
+  };
+}
+
+export function recordAnswer(p: Progress, fact: Fact, correct: boolean, xp: number, streak: number, now = Date.now()): Progress {
+  const prev = p.cards[fact.id] ?? { seen: 0, correct: 0, missed: false, lastSeen: 0 };
+  const d = p.disciplines[fact.discipline] ?? { answered: 0, correct: 0 };
+  return {
+    ...p,
+    xp: p.xp + xp,
+    bestStreak: Math.max(p.bestStreak, streak),
+    cards: {
+      ...p.cards,
+      [fact.id]: { seen: prev.seen + 1, correct: prev.correct + (correct ? 1 : 0), missed: !correct, lastSeen: now },
+    },
+    disciplines: {
+      ...p.disciplines,
+      [fact.discipline]: { answered: d.answered + 1, correct: d.correct + (correct ? 1 : 0) },
+    },
+  };
+}
+
+export function finishRound(p: Progress, result: RoundResult): { progress: Progress; earned: Achievement[] } {
+  let next: Progress = { ...p, roundsPlayed: p.roundsPlayed + 1 };
+  if (result.mode === "blitz") {
+    const score = result.answers.filter((a) => a.correct).length;
+    next.blitzHigh = Math.max(next.blitzHigh, score);
+  }
+  if (result.mode === "daily" && result.dailyNumber && !p.daily[result.dailyNumber]) {
+    const n = result.dailyNumber;
+    next = {
+      ...next,
+      daily: { ...next.daily, [n]: result.answers.map((a) => (a.correct ? "1" : "0")).join("") },
+      dailyStreak: p.lastDailyNumber === n - 1 ? p.dailyStreak + 1 : 1,
+      lastDailyNumber: n,
+    };
+  }
+  const earned = newlyEarned(next, result);
+  if (earned.length) next = { ...next, achievements: [...next.achievements, ...earned.map((a) => a.id)] };
+  return { progress: next, earned };
+}
+
+/** Daily streak shown on the home screen: broken if yesterday's daily was skipped. */
+export function currentDailyStreak(p: Progress, today: number): number {
+  return p.lastDailyNumber >= today - 1 ? p.dailyStreak : 0;
+}
+
+/** Adds bonus XP (e.g. from a rewarded ad) without touching card memory. */
+export function addXp(p: Progress, xp: number): Progress {
+  return { ...p, xp: p.xp + xp };
+}
