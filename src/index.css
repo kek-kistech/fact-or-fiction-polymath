@@ -1,8 +1,24 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter Variable", system-ui, -apple-system, sans-serif;
-  --font-display: "Fraunces Variable", Georgia, serif;
+  /* DESIGN.md tokens: museum at night */
+  --color-obsidian: #0C0B0E;
+  --color-gallery: #151319;
+  --color-velvet: #1E1B24;
+  --color-parchment: #F3EFE6;
+  --color-stone: #9E988D;
+  --color-ash: #5E5950;
+  --color-brass: #D4AF37;
+  --color-brass-soft: #E5C158;
+  --color-emerald: #2E7D5B;
+  --color-terracotta: #B84A39;
+
+  /* Self-hosted variable fonts register as "<Family> Variable"; the plain names follow as fallbacks. */
+  --font-serif: "Fraunces Variable", "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-display: var(--font-serif);
+
+  /* Legacy navy surfaces, still used by existing components; migrate them to the tokens above. */
   --color-ink-900: #0b0f17;
   --color-ink-800: #111723;
   --color-ink-700: #182031;
@@ -28,13 +44,14 @@
   font-family: var(--font-display);
 }
 
-html,
+html {
+  background: var(--color-obsidian);
+}
+
 body {
-  background: var(--color-ink-900);
-  color: #f1f5f9;
+  @apply bg-obsidian text-parchment antialiased;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
-  -webkit-font-smoothing: antialiased;
 }
 
 #root {
@@ -42,8 +59,8 @@ body {
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(1200px 500px at 50% -200px, rgba(251, 191, 36, 0.08), transparent),
-    var(--color-ink-900);
+    radial-gradient(1200px 500px at 50% -200px, rgba(212, 175, 55, 0.07), transparent),
+    var(--color-obsidian);
 }
 
 @media (prefers-reduced-motion: reduce) {

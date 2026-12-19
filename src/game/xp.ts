@@ -49,3 +49,20 @@ export function levelFromXp(xp: number): LevelInfo {
     progress: intoLevel / levelSize,
   };
 }
+
+/** Roman numerals for level badges (DESIGN.md: "Use Roman numerals for levels"). */
+export function toRoman(n: number): string {
+  const table: [number, string][] = [
+    [1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"],
+    [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"],
+  ];
+  let out = "";
+  let rest = Math.max(1, Math.floor(n));
+  for (const [value, glyph] of table) {
+    while (rest >= value) {
+      out += glyph;
+      rest -= value;
+    }
+  }
+  return out;
+}
