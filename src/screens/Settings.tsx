@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useStore } from "../store";
+import { ArchiveIcon } from "../components/icons";
 import { canPurchase, buyPro, proPrice, restorePro } from "../platform/purchases";
 import { showPrivacyOptions } from "../platform/ads";
 import { PRIVACY_URL, SUPPORT_EMAIL, isNative } from "../platform/config";
@@ -63,8 +64,18 @@ export function ProSheet({ open, onClose, toast }: { open: boolean; onClose: () 
   );
 }
 
-export function SettingsScreen({ onPro, onReplayTutorial, toast }: { onPro: () => void; onReplayTutorial: () => void; toast: (m: string) => void }) {
-  const { settings, updateSettings, isPro, setPro, resetProgress } = useStore();
+export function SettingsScreen({
+  onPro,
+  onReplayTutorial,
+  onAccount,
+  toast,
+}: {
+  onPro: () => void;
+  onReplayTutorial: () => void;
+  onAccount: () => void;
+  toast: (m: string) => void;
+}) {
+  const { settings, updateSettings, isPro, setPro, resetProgress, cloud } = useStore();
   const [confirmReset, setConfirmReset] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
   const restore = async () => {
@@ -81,6 +92,16 @@ export function SettingsScreen({ onPro, onReplayTutorial, toast }: { onPro: () =
         <button type="button" onClick={onPro} className="mt-5 w-full rounded-3xl border border-amber-400/40 bg-gradient-to-br from-amber-400/20 to-transparent p-4 text-left">
           <p className="font-display text-lg font-bold text-amber-200">✨ Go Pro</p>
           <p className="text-sm text-slate-300">No ads, fact submissions and double XP, for a single one-time purchase.</p>
+        </button>
+      )}
+
+      {cloud.enabled && (
+        <button type="button" onClick={onAccount} className="mt-5 flex min-h-14 w-full items-center gap-3 rounded-3xl border border-ash/60 bg-gallery px-4 py-3 text-left hover:bg-velvet">
+          <ArchiveIcon size={24} className="shrink-0 text-brass" />
+          <span className="flex-1">
+            <span className="block font-semibold text-parchment">{cloud.email ? "Account" : "Save your progress"}</span>
+            <span className="block break-all text-[13px] text-stone">{cloud.email ?? "Optional free account to keep your progress across devices"}</span>
+          </span>
         </button>
       )}
 

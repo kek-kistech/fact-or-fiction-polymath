@@ -62,6 +62,8 @@ export interface Settings {
   sound: boolean;
   haptics: boolean;
   onboarded: boolean;
+  /** The player closed the "save your progress" invitation on Home. */
+  cloudPromptDismissed?: boolean;
 }
 
 export interface AnswerRecord {

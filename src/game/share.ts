@@ -14,3 +14,11 @@ export function shareText(r: RoundResult, url: string): string {
   lines.push(url);
   return lines.join("\n");
 }
+
+/** Share text for a finished daily, rebuilt from the stored "1"/"0" result string (used on Home). */
+export function dailyShareText(day: number, result: string, url: string): string {
+  const marks = result.split("");
+  const correct = marks.filter((c) => c === "1").length;
+  const grid = marks.map((c) => (c === "1" ? "🟩" : "🟥")).join("");
+  return [`Fact or Fiction: Polymath · Daily #${day} · ${correct}/${marks.length}`, grid, url].join("\n");
+}

@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import { DISCIPLINES, type Discipline } from "../game/types";
-import { dailyDeck, dailyNumber, msUntilNextDaily } from "../game/daily";
+import { dailyDeck, dailyNumber, formatCountdown, msUntilNextDaily } from "../game/daily";
 import { currentDailyStreak } from "../game/progress";
 import { FACTS, IMAGE_CREDITS } from "../data";
 import { DISCIPLINE_META } from "../disciplines";
 import { useStore } from "../store";
 import { levelFromXp, toRoman } from "../game/xp";
+import { dailyShareText } from "../game/share";
+import { shareResult } from "../platform/share";
+import { SITE_URL } from "../platform/config";
 import { Button, Sheet } from "../components/ui";
-import { BookmarkIcon, CompassIcon, DisciplineIcon, FlameIcon, HourglassIcon, QuillIcon, RevisitIcon, RuleOrnament } from "../components/icons";
+import { ArchiveIcon, BookmarkIcon, CompassIcon, DisciplineIcon, FlameIcon, HourglassIcon, QuillIcon, RevisitIcon, RuleOrnament } from "../components/icons";
 import type { PlayConfig } from "./Play";
 
 function useCountdown() {
@@ -16,13 +19,20 @@ function useCountdown() {
     const id = setInterval(() => setMs(msUntilNextDaily()), 30_000);
     return () => clearInterval(id);
   }, []);
-  const h = Math.floor(ms / 3_600_000);
-  const m = Math.floor((ms % 3_600_000) / 60_000);
-  return `${h}h ${m}m`;
+  return formatCountdown(ms);
 }
 
-export function Home({ onPlay, onPro, onSubmitFact }: { onPlay: (c: PlayConfig) => void; onPro: () => void; onSubmitFact: () => void }) {
-  const { progress, isPro } = useStore();
+interface HomeProps {
+  onPlay: (c: PlayConfig) => void;
+  onPro: () => void;
+  onSubmitFact: () => void;
+  onHowToPlay: () => void;
+  onAccount: () => void;
+  toast: (m: string) => void;
+}
+
+export function Home({ onPlay, onPro, onSubmitFact, onHowToPlay, onAccount, toast }: HomeProps) {
+  const { progress, isPro, settings, updateSettings, cloud } = useStore();
   const [picker, setPicker] = useState<null | "classic" | "blitz">(null);
   const today = dailyNumber();
   const todays = progress.daily[today];
@@ -38,6 +48,16 @@ export function Home({ onPlay, onPro, onSubmitFact }: { onPlay: (c: PlayConfig) 
     const deck = FACTS.filter((f) => f.discipline === d);
     return { d, total: deck.length, found: deck.filter((f) => progress.cards[f.id]).length };
   });
+
+  const firstDaily = Object.keys(progress.daily).length === 0;
+  const showCloudInvite = cloud.enabled && !cloud.email && !settings.cloudPromptDismissed;
+
+  const share = async () => {
+    if (!todays) return;
+    const r = await shareResult(dailyShareText(today, todays, SITE_URL));
+    if (r === "copied") toast("Result copied. Paste it anywhere.");
+    else if (r === "failed") toast("Couldn't share right now");
+  };
 
   const pick = (d: Discipline | "All") => {
     const mode = picker!;
@@ -64,13 +84,15 @@ export function Home({ onPlay, onPro, onSubmitFact }: { onPlay: (c: PlayConfig) 
               Polymath
             </span>
           </h1>
-          <div className="flex items-center gap-2 rounded-xl border border-ash/70 bg-gallery px-3 py-2" title="Daily streak">
-            <FlameIcon size={22} className="text-brass" />
-            <div className="leading-tight">
-              <div className="text-lg font-bold tabular-nums text-parchment">{streak}</div>
-              <div className="text-[11px] text-stone">day streak</div>
+          {streak > 0 && (
+            <div className="flex items-center gap-2 rounded-xl border border-ash/70 bg-gallery px-3 py-2">
+              <FlameIcon size={22} className="text-brass" />
+              <div className="leading-tight">
+                <div className="text-lg font-bold tabular-nums text-parchment">{streak}</div>
+                <div className="text-[11px] text-stone">day streak</div>
+              </div>
             </div>
-          </div>
+          )}
         </div>
         <div className="mt-4 flex items-baseline justify-between text-[12px]">
           <span className="text-stone">
@@ -133,11 +155,34 @@ export function Home({ onPlay, onPro, onSubmitFact }: { onPlay: (c: PlayConfig) 
                 ))}
               </div>
               <p className="mt-3 text-sm tabular-nums text-stone">Next challenge in {countdown}</p>
+              <Button className="mt-4 w-full text-lg" onClick={share}>
+                Share result
+              </Button>
+              {missedCount > 0 ? (
+                <Button variant="secondary" className="mt-2.5 w-full" onClick={() => onPlay({ mode: "review", discipline: "All" })}>
+                  Review {missedCount} mistake{missedCount > 1 ? "s" : ""}
+                </Button>
+              ) : (
+                <Button variant="secondary" className="mt-2.5 w-full" onClick={() => onPlay({ mode: "classic", discipline: "All" })}>
+                  Keep going: a Classic round
+                </Button>
+              )}
             </>
           ) : (
             <>
               <h2 className="font-display mt-1 text-2xl font-bold tracking-[-0.02em] text-parchment">10 cards. Same for everyone.</h2>
-              <p className="mt-1 text-sm text-stone">Keep your streak alive and compare scores with friends.</p>
+              {streak > 0 ? (
+                <p className="mt-1.5 flex items-start gap-1.5 text-sm text-brass-soft">
+                  <FlameIcon size={18} className="mt-px shrink-0" />
+                  <span>
+                    Play before midnight to keep your {streak}-day streak. <span className="tabular-nums">{countdown}</span> left.
+                  </span>
+                </p>
+              ) : (
+                <p className="mt-1 text-sm text-stone">
+                  {firstDaily ? "Your first one takes about a minute." : "About a minute. Play today to start a streak."}
+                </p>
+              )}
               <Button className="mt-4 w-full text-lg" onClick={() => onPlay({ mode: "daily", discipline: "All", dailyNumber: today })}>
                 Play today's challenge
               </Button>
@@ -156,24 +201,34 @@ export function Home({ onPlay, onPro, onSubmitFact }: { onPlay: (c: PlayConfig) 
         <button type="button" onClick={() => setPicker("blitz")} className="rounded-3xl border border-ash/60 bg-gallery p-4 text-left transition hover:bg-velvet active:scale-[0.98]">
           <HourglassIcon size={28} className="text-brass" />
           <h3 className="mt-2 font-semibold text-parchment">Blitz</h3>
-          <p className="text-[13px] text-stone">60 seconds · best <span className="tabular-nums">{progress.blitzHigh}</span></p>
+          <p className="text-[13px] text-stone">
+            {progress.blitzHigh ? (
+              <>
+                60 seconds · best <span className="tabular-nums">{progress.blitzHigh}</span>
+              </>
+            ) : (
+              "60 seconds, beat the clock"
+            )}
+          </p>
         </button>
       </section>
 
-      <button
-        type="button"
-        onClick={() => onPlay({ mode: "review", discipline: "All" })}
-        disabled={missedCount === 0}
-        className="mt-3 flex w-full items-center gap-4 rounded-3xl border border-ash/60 bg-gallery p-4 text-left transition hover:bg-velvet active:scale-[0.99] disabled:opacity-50"
-      >
-        <RevisitIcon size={28} className="shrink-0 text-brass" />
-        <div className="flex-1">
-          <h3 className="font-semibold text-parchment">
-            Review mistakes
-          </h3>
-          <p className="text-[13px] text-stone">{missedCount ? `${missedCount} card${missedCount > 1 ? "s" : ""} to revisit` : "Nothing to review yet"}</p>
-        </div>
-      </button>
+      {/* Review appears once there is something to review, instead of sitting disabled on a first visit. */}
+      {missedCount > 0 && (
+        <button
+          type="button"
+          onClick={() => onPlay({ mode: "review", discipline: "All" })}
+          className="mt-3 flex w-full items-center gap-4 rounded-3xl border border-ash/60 bg-gallery p-4 text-left transition hover:bg-velvet active:scale-[0.99]"
+        >
+          <RevisitIcon size={28} className="shrink-0 text-brass" />
+          <div className="flex-1">
+            <h3 className="font-semibold text-parchment">Review mistakes</h3>
+            <p className="text-[13px] text-stone">
+              <span className="tabular-nums">{missedCount}</span> card{missedCount > 1 ? "s" : ""} to revisit
+            </p>
+          </div>
+        </button>
+      )}
 
       <button
         type="button"
@@ -194,10 +249,13 @@ export function Home({ onPlay, onPro, onSubmitFact }: { onPlay: (c: PlayConfig) 
           <h2 id="collection-heading" className="font-display text-lg font-semibold tracking-[-0.02em] text-parchment">
             Your collection
           </h2>
-          <p className="text-[13px] text-stone">
-            <span className="tabular-nums text-parchment">{seen}</span> of <span className="tabular-nums">{FACTS.length}</span> cards discovered
-          </p>
+          {seen > 0 && (
+            <p className="text-[13px] text-stone">
+              <span className="tabular-nums text-parchment">{seen}</span> of <span className="tabular-nums">{FACTS.length}</span> cards discovered
+            </p>
+          )}
         </div>
+        {seen === 0 && <p className="mt-1 text-[13px] text-stone">Every card you answer joins your collection. {FACTS.length} cards across ten disciplines.</p>}
         <ul className="mt-3 grid grid-cols-5 gap-2">
           {collection.map(({ d, total, found }) => {
             const accent = DISCIPLINE_META[d].accent;
@@ -218,7 +276,41 @@ export function Home({ onPlay, onPro, onSubmitFact }: { onPlay: (c: PlayConfig) 
             );
           })}
         </ul>
+        {cloud.email && (
+          <button type="button" onClick={onAccount} className="mt-3 flex min-h-11 items-center gap-2 text-[13px] text-stone hover:text-parchment">
+            <ArchiveIcon size={18} className="text-brass" />
+            {cloud.status === "offline" ? "Will save when you're back online" : "Saved to your account"}
+          </button>
+        )}
       </section>
+
+      {showCloudInvite && (
+        <section aria-labelledby="cloud-heading" className="mt-4 rounded-3xl border border-brass/25 bg-gallery p-4">
+          <div className="flex items-start gap-3">
+            <ArchiveIcon size={28} className="shrink-0 text-brass" />
+            <div>
+              <h2 id="cloud-heading" className="font-semibold text-parchment">
+                Keep your progress safe
+              </h2>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-stone">Optional: a free account saves your streak and collection, so you can switch phones without starting over.</p>
+            </div>
+          </div>
+          <div className="mt-3 flex gap-2.5">
+            <Button variant="secondary" className="flex-1 border-brass/50! bg-brass/10! text-brass-soft! hover:bg-brass/20!" onClick={onAccount}>
+              Sign up
+            </Button>
+            <Button variant="ghost" className="text-stone" onClick={() => updateSettings({ cloudPromptDismissed: true })}>
+              Not now
+            </Button>
+          </div>
+        </section>
+      )}
+
+      <div className="mt-5 flex justify-center">
+        <button type="button" onClick={onHowToPlay} className="min-h-11 px-3 text-[13px] font-medium text-stone underline decoration-ash underline-offset-4 hover:text-parchment">
+          How to play
+        </button>
+      </div>
 
       <Sheet open={!!picker} onClose={() => setPicker(null)} title={picker === "blitz" ? "Blitz: choose a subject" : "Choose a discipline"}>
         <div className="grid grid-cols-2 gap-2.5">

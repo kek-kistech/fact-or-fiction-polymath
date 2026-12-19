@@ -85,3 +85,39 @@ export function currentDailyStreak(p: Progress, today: number): number {
 export function addXp(p: Progress, xp: number): Progress {
   return { ...p, xp: p.xp + xp };
 }
+
+/**
+ * Combines two progress records (this device and the cloud copy) without losing either:
+ * the larger counter wins, cards and dailies are unioned, and the streak follows the more recent daily.
+ */
+export function mergeProgress(a: Progress, b: Progress): Progress {
+  const cards = { ...a.cards };
+  for (const [id, mem] of Object.entries(b.cards)) {
+    const mine = cards[id];
+    if (!mine) cards[id] = mem;
+    else {
+      const newer = mem.lastSeen > mine.lastSeen ? mem : mine;
+      cards[id] = { ...newer, seen: Math.max(mine.seen, mem.seen), correct: Math.max(mine.correct, mem.correct) };
+    }
+  }
+  const disciplines = { ...a.disciplines };
+  for (const [d, st] of Object.entries(b.disciplines) as [keyof Progress["disciplines"], Progress["disciplines"][keyof Progress["disciplines"]]][]) {
+    const mine = disciplines[d];
+    if (st && (!mine || st.answered > mine.answered)) disciplines[d] = st;
+  }
+  const streakSource =
+    a.lastDailyNumber !== b.lastDailyNumber ? (a.lastDailyNumber > b.lastDailyNumber ? a : b) : a.dailyStreak >= b.dailyStreak ? a : b;
+  return {
+    version: 1,
+    xp: Math.max(a.xp, b.xp),
+    cards,
+    disciplines,
+    bestStreak: Math.max(a.bestStreak, b.bestStreak),
+    blitzHigh: Math.max(a.blitzHigh, b.blitzHigh),
+    roundsPlayed: Math.max(a.roundsPlayed, b.roundsPlayed),
+    daily: { ...b.daily, ...a.daily },
+    dailyStreak: streakSource.dailyStreak,
+    lastDailyNumber: streakSource.lastDailyNumber,
+    achievements: [...new Set([...a.achievements, ...b.achievements])],
+  };
+}
