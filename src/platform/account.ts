@@ -20,12 +20,11 @@ const SESSION_KEY = "polymath.session";
 
 export class AccountError extends Error {}
 
+/** Works with both the newer "publishable" keys and legacy "anon" keys: the key goes in `apikey`, a user token (if any) in Authorization. */
 function headers(token?: string): Record<string, string> {
-  return {
-    apikey: CLOUD.anonKey,
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${token ?? CLOUD.anonKey}`,
-  };
+  const h: Record<string, string> = { apikey: CLOUD.anonKey, "Content-Type": "application/json" };
+  if (token) h.Authorization = `Bearer ${token}`;
+  return h;
 }
 
 async function readError(res: Response): Promise<string> {
