@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AnswerRecord, Discipline, Fact, Mode, RoundResult } from "../game/types";
-import { FACTS } from "../data";
+import { FACTS, IMAGE_CREDITS } from "../data";
 import { blitzStream, buildDeck, reviewDeck } from "../game/deck";
 import { dailyDeck } from "../game/daily";
 import { xpForCorrect } from "../game/xp";
@@ -8,7 +8,7 @@ import { recordAnswer } from "../game/progress";
 import { useStore } from "../store";
 import { feedback } from "../platform/feedback";
 import { SwipeCard } from "../components/SwipeCard";
-import { Button } from "../components/ui";
+import { Button, ImageCreditLine } from "../components/ui";
 
 const BLITZ_SECONDS = 60;
 const BLITZ_PENALTY = 3;
@@ -181,6 +181,7 @@ export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinis
               {answer.xp > 0 && <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[13px] font-bold tabular-nums text-amber-300">+{answer.xp} XP</span>}
             </div>
             <p className="leading-relaxed text-slate-200">{card.explanation}</p>
+            {card.image && IMAGE_CREDITS[card.image] && <ImageCreditLine credit={IMAGE_CREDITS[card.image]} />}
           </section>
         )}
         {answer && isBlitz && (

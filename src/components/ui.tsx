@@ -1,5 +1,25 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { levelFromXp } from "../game/xp";
+import type { ImageCredit } from "../data";
+
+export function ImageCreditLine({ credit }: { credit: ImageCredit }) {
+  return (
+    <p className="mt-2 text-[11px] leading-snug text-slate-500">
+      Image:{" "}
+      <a href={credit.source} target="_blank" rel="noreferrer" className="underline decoration-slate-600">
+        {credit.author || "Wikimedia Commons"}
+      </a>
+      {" · "}
+      {credit.licenseUrl ? (
+        <a href={credit.licenseUrl} target="_blank" rel="noreferrer" className="underline decoration-slate-600">
+          {credit.license}
+        </a>
+      ) : (
+        credit.license
+      )}
+    </p>
+  );
+}
 
 type Variant = "primary" | "secondary" | "ghost" | "fact" | "fiction";
 const VARIANTS: Record<Variant, string> = {

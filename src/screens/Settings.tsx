@@ -3,7 +3,8 @@ import { useStore } from "../store";
 import { canPurchase, buyPro, proPrice, restorePro } from "../platform/purchases";
 import { showPrivacyOptions } from "../platform/ads";
 import { PRIVACY_URL, SUPPORT_EMAIL, isNative } from "../platform/config";
-import { Button, Sheet } from "../components/ui";
+import { Button, ImageCreditLine, Sheet } from "../components/ui";
+import { FACTS, IMAGE_CREDITS } from "../data";
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -65,6 +66,7 @@ export function ProSheet({ open, onClose, toast }: { open: boolean; onClose: () 
 export function SettingsScreen({ onPro, onReplayTutorial, toast }: { onPro: () => void; onReplayTutorial: () => void; toast: (m: string) => void }) {
   const { settings, updateSettings, isPro, setPro, resetProgress } = useStore();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [creditsOpen, setCreditsOpen] = useState(false);
   const restore = async () => {
     const pro = await restorePro();
     setPro(pro);
@@ -101,6 +103,11 @@ export function SettingsScreen({ onPro, onReplayTutorial, toast }: { onPro: () =
             Ad privacy choices <span className="text-slate-500">›</span>
           </button>
         )}
+        {Object.keys(IMAGE_CREDITS).length > 0 && (
+          <button type="button" className={row} onClick={() => setCreditsOpen(true)}>
+            Image credits <span className="text-slate-500">›</span>
+          </button>
+        )}
         <a className={row} href={PRIVACY_URL} target="_blank" rel="noreferrer">
           Privacy policy <span className="text-slate-500">↗</span>
         </a>
@@ -118,6 +125,18 @@ export function SettingsScreen({ onPro, onReplayTutorial, toast }: { onPro: () =
       </section>
 
       <p className="mt-6 text-center text-xs text-slate-500">Fact or Fiction: Polymath v{__APP_VERSION__}</p>
+
+      <Sheet open={creditsOpen} onClose={() => setCreditsOpen(false)} title="Image credits">
+        <p className="text-sm text-slate-400">Photos and artworks from Wikimedia Commons, used under their free licences. Thank you to every contributor.</p>
+        <ul className="mt-3 divide-y divide-white/10">
+          {FACTS.filter((f) => f.image && IMAGE_CREDITS[f.image]).map((f) => (
+            <li key={f.id} className="py-2.5">
+              <p className="text-sm text-slate-200">{IMAGE_CREDITS[f.image!].title}</p>
+              <ImageCreditLine credit={IMAGE_CREDITS[f.image!]} />
+            </li>
+          ))}
+        </ul>
+      </Sheet>
 
       <Sheet open={confirmReset} onClose={() => setConfirmReset(false)} title="Reset progress?">
         <p className="text-slate-300">This erases your XP, streaks, stats and achievements on this device. Pro purchases are kept.</p>
