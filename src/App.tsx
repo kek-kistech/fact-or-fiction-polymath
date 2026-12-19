@@ -4,7 +4,7 @@ import { SplashScreen } from "@capacitor/splash-screen";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import type { RoundResult } from "./game/types";
 import type { Achievement } from "./game/achievements";
-import { finishRound } from "./game/progress";
+import { addXp, finishRound } from "./game/progress";
 import { levelFromXp } from "./game/xp";
 import { useStore } from "./store";
 import { cloudEnabled, isNative } from "./platform/config";
@@ -18,11 +18,13 @@ import { ProSheet, SettingsScreen } from "./screens/Settings";
 import { Onboarding } from "./screens/Onboarding";
 import { SubmitFactSheet } from "./screens/SubmitFact";
 import { AccountSheet } from "./screens/Account";
+import { ArenaLobby, ArenaResults } from "./screens/Arena";
+import { arena, ordinal } from "./platform/arena";
 import { Toast } from "./components/ui";
 import { AstrolabeIcon, DialIcon, PorticoIcon } from "./components/icons";
 
 type Tab = "home" | "stats" | "settings";
-type View = { kind: "tab"; tab: Tab } | { kind: "play"; config: PlayConfig; key: number } | { kind: "results"; result: RoundResult; config: PlayConfig; earned: Achievement[]; leveledUp: boolean } | { kind: "onboarding" };
+type View = { kind: "tab"; tab: Tab } | { kind: "play"; config: PlayConfig; key: number } | { kind: "results"; result: RoundResult; config: PlayConfig; earned: Achievement[]; leveledUp: boolean } | { kind: "onboarding" } | { kind: "arena" } | { kind: "arenaResults"; result: RoundResult };
 
 export default function App() {
   const { loaded, progress, settings, updateProgress, updateSettings, isPro, saveFailed, cloud } = useStore();
@@ -57,6 +59,27 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saveFailed]);
 
+  // Podium XP from finished arenas. Each reward is handed out once by the server.
+  const claimRewards = useCallback(async () => {
+    if (!cloud.email) return;
+    try {
+      const rewards = await arena.claimRewards();
+      if (!rewards?.length) return;
+      const xp = rewards.reduce((n, r) => n + r.xp, 0);
+      updateProgress((p) => addXp(p, xp));
+      const best = rewards.reduce((a, b) => (b.rank < a.rank ? b : a));
+      toast(rewards.length === 1 ? `Arena podium: ${ordinal(best.rank)} · +${xp} XP` : `Arena podiums · +${xp} XP`);
+      feedback("level");
+    } catch {
+      // Try again next time.
+    }
+  }, [cloud.email, updateProgress, toast]);
+
+  useEffect(() => {
+    if (loaded && cloud.email) void claimRewards();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, cloud.email]);
+
   // Android hardware back button.
   useEffect(() => {
     if (!isNative) return;
@@ -81,10 +104,15 @@ export default function App() {
       });
       const leveledUp = levelFromXp(progress.xp).level > before;
       if (leveledUp || earned.length) feedback("level");
+      if (result.arena) {
+        setView({ kind: "arenaResults", result });
+        if (earned.length) toast(`Achievement: ${earned[0].title}`);
+        return;
+      }
       setView({ kind: "results", result, config, earned, leveledUp });
       void maybeShowInterstitial(isPro);
     },
-    [progress.xp, updateProgress, isPro],
+    [progress.xp, updateProgress, isPro, toast],
   );
 
   if (!loaded) return <div className="flex-1" />;
@@ -101,6 +129,18 @@ export default function App() {
     );
   } else if (view.kind === "play") {
     body = <Play key={view.key} config={view.config} onFinish={(r) => onFinish(r, view.config)} onQuit={() => setView({ kind: "tab", tab: "home" })} />;
+  } else if (view.kind === "arena") {
+    body = <ArenaLobby onStart={startPlay} onBack={() => setView({ kind: "tab", tab: "home" })} onAccount={() => setAccountOpen(true)} toast={toast} />;
+  } else if (view.kind === "arenaResults") {
+    body = (
+      <ArenaResults
+        result={view.result}
+        toast={toast}
+        onFinal={claimRewards}
+        onNext={() => setView({ kind: "arena" })}
+        onHome={() => setView({ kind: "tab", tab: "home" })}
+      />
+    );
   } else if (view.kind === "results") {
     body = (
       <Results
@@ -122,6 +162,7 @@ export default function App() {
             onSubmitFact={() => setSubmitOpen(true)}
             onHowToPlay={() => setView({ kind: "onboarding" })}
             onAccount={() => setAccountOpen(true)}
+            onArena={() => setView({ kind: "arena" })}
             toast={toast}
           />
         )}

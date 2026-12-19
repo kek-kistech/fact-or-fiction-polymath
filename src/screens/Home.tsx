@@ -8,9 +8,11 @@ import { useStore } from "../store";
 import { levelFromXp, toRoman } from "../game/xp";
 import { dailyShareText } from "../game/share";
 import { shareResult } from "../platform/share";
-import { SITE_URL } from "../platform/config";
+import { SITE_URL, cloudEnabled } from "../platform/config";
+import { arena, formatLeft, timeLeft, type LobbyInfo } from "../platform/arena";
+import { ThemeIcon } from "./Arena";
 import { Button, Sheet } from "../components/ui";
-import { ArchiveIcon, BookmarkIcon, CompassIcon, DisciplineIcon, FlameIcon, HourglassIcon, QuillIcon, RevisitIcon, RuleOrnament } from "../components/icons";
+import { ArchiveIcon, BookmarkIcon, LaurelIcon, CompassIcon, DisciplineIcon, FlameIcon, HourglassIcon, QuillIcon, RevisitIcon, RuleOrnament } from "../components/icons";
 import type { PlayConfig } from "./Play";
 
 function useCountdown() {
@@ -22,22 +24,44 @@ function useCountdown() {
   return formatCountdown(ms);
 }
 
+/** The live arena for the Home card: polled every 30 seconds, ticking every second. */
+function useLobby() {
+  const [lobby, setLobby] = useState<(LobbyInfo & { fetchedAt: number }) | null>(null);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!cloudEnabled) return;
+    const load = () => void arena.lobby().then((l) => l && setLobby({ ...l, fetchedAt: Date.now() }), () => {});
+    load();
+    const poll = setInterval(() => document.visibilityState === "visible" && load(), 30_000);
+    const clock = setInterval(() => tick((n) => n + 1), 1000);
+    return () => {
+      clearInterval(poll);
+      clearInterval(clock);
+    };
+  }, []);
+  return lobby;
+}
+
 interface HomeProps {
   onPlay: (c: PlayConfig) => void;
   onPro: () => void;
   onSubmitFact: () => void;
   onHowToPlay: () => void;
   onAccount: () => void;
+  onArena: () => void;
   toast: (m: string) => void;
 }
 
-export function Home({ onPlay, onPro, onSubmitFact, onHowToPlay, onAccount, toast }: HomeProps) {
+export function Home({ onPlay, onPro, onSubmitFact, onHowToPlay, onAccount, onArena, toast }: HomeProps) {
   const { progress, isPro, settings, updateSettings, cloud } = useStore();
   const [picker, setPicker] = useState<null | "classic" | "blitz">(null);
   const today = dailyNumber();
   const todays = progress.daily[today];
   const streak = currentDailyStreak(progress, today);
   const countdown = useCountdown();
+  const lobby = useLobby();
+  const live = lobby?.arena && timeLeft(lobby.arena.closes_at, lobby.now, lobby.fetchedAt) > 0 ? lobby.arena : null;
+  const liveLeft = live && lobby ? timeLeft(live.closes_at, lobby.now, lobby.fetchedAt) : 0;
   const missedCount = FACTS.filter((f) => progress.cards[f.id]?.missed).length;
   const seen = Object.keys(progress.cards).length;
   const level = levelFromXp(progress.xp);
@@ -225,6 +249,31 @@ export function Home({ onPlay, onPro, onSubmitFact, onHowToPlay, onAccount, toas
           </p>
         </button>
       </section>
+
+      {cloudEnabled && (
+        <button
+          type="button"
+          onClick={onArena}
+          className="mt-3 flex w-full items-center gap-4 rounded-3xl border border-brass/40 bg-gallery p-4 text-left transition hover:bg-velvet active:scale-[0.99]"
+        >
+          {live ? <ThemeIcon theme={live.theme} size={28} className="shrink-0 text-brass" /> : <LaurelIcon size={28} className="shrink-0 text-brass" />}
+          <div className="flex-1">
+            <h3 className="font-semibold text-parchment">
+              Arena{live && <span className="font-normal text-stone"> · {live.theme === "Mixed" ? "Mixed subjects" : live.theme}</span>}
+            </h3>
+            <p className="text-[13px] text-stone">
+              {live ? (
+                <>
+                  <span className="tabular-nums">{live.players}</span> player{live.players === 1 ? "" : "s"} · closes in <span className="tabular-nums">{formatLeft(liveLeft)}</span>
+                </>
+              ) : (
+                "Blitz against other players, 10 minutes per arena"
+              )}
+            </p>
+          </div>
+          {live && <span className="rounded-full border border-brass/50 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-brass-soft uppercase">Live</span>}
+        </button>
+      )}
 
       {/* Review appears once there is something to review, instead of sitting disabled on a first visit. */}
       {missedCount > 0 && (

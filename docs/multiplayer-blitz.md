@@ -1,6 +1,6 @@
 # Multiplayer Blitz: plan
 
-Status: **agreed plan, not built yet.** The decisions are at the end. No SQL needs to be run until phase 1 is built.
+Status: **phase 1 (10-minute arenas) is built.** The decisions and the notes on what was built are at the end. To switch it on, run the two SQL files described under "Phase 1 as built".
 
 ## The idea in one line
 
@@ -137,3 +137,34 @@ All of it follows DESIGN.md: gallery surfaces, brass for rank and podium, line i
    - The featured discipline moves through all ten in order, so each comes round every 200 minutes.
 
    The Arena card and lobby show the theme with its discipline icon and colour, for example "History arena".
+
+## Phase 1 as built
+
+### Turning it on
+
+The arena card only appears when cloud save is configured (`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`). In the Supabase dashboard, open **SQL Editor** and run, in order:
+
+1. `supabase/multiplayer.sql`, once. It creates the tables and the functions, and needs the `progress` setup from `docs/cloud-save.md` to have been run first.
+2. `supabase/answer-key.sql`. It loads which cards are facts. Run `npm run answer-key` to regenerate it, then run it again, whenever `src/data/facts.json` changes.
+
+Until both have been run, the Arena card still shows, and the lobby says "The arena isn't set up yet." (or shows a server error).
+
+### What differs from the plan
+
+- **Polling instead of Realtime.** The lobby and results screens refresh the standings every 5 seconds, and the Home card every 30 seconds, while the app is visible. This avoids adding Supabase's JavaScript client (about 45 KB) for phase 1. Realtime can replace the polling in phase 2, when the live race needs it.
+- **Function names.** The functions are `arena_lobby`, `arena_join`, `arena_start`, `arena_submit`, `arena_standings`, `arena_claim_rewards`, `my_profile`, `set_display_name` and `report_name`.
+- **Late runs.** A run must arrive within 75 seconds of the arena closing. Standings are marked final after that, and only then are podium XP rewards handed out.
+- **Podium XP.** The app asks for unclaimed rewards when it opens (signed in) and when a results screen turns final. Each reward is handed out once, and the XP is then added to progress, which syncs as usual.
+- **One run per arena.** A run can be resumed for 65 seconds after it starts (for example after a reload); after that the arena counts it as played.
+
+### How a run is checked
+
+The app never knows the answers ahead of the server. It sends the list of answers with the time of each, in milliseconds from the start. The server then:
+
+- checks the order;
+- checks the answers are at least 0.35 s apart;
+- replays the clock (60 s, minus 3 s per wrong answer);
+- ignores anything after the clock ran out;
+- scores the run against `answer_key`.
+
+The finish time used for tie-breaks is the time of the last correct answer.
