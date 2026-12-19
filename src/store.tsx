@@ -21,6 +21,8 @@ interface Store {
   updateSettings: (patch: Partial<Settings>) => void;
   setPro: (pro: boolean) => void;
   resetProgress: () => Promise<void>;
+  /** True once a progress save has failed on this device (shown to the player once). */
+  saveFailed: boolean;
   /** Optional cloud save. `enabled` is false when no backend is configured. */
   cloud: {
     enabled: boolean;
@@ -41,6 +43,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [isPro, setPro] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const progressRef = useRef(progress);
   const [session, setSession] = useState<account.Session | null>(null);
   const sessionRef = useRef<account.Session | null>(null);
@@ -50,7 +53,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const applyProgress = useCallback((next: Progress) => {
     progressRef.current = next;
     setProgress(next);
-    void saveJson(PROGRESS_KEY, next);
+    void saveJson(PROGRESS_KEY, next).then((ok) => {
+      if (!ok) setSaveFailed(true);
+    });
   }, []);
 
   /** Pull the cloud copy, merge it with this device, and push the result back. */
@@ -164,8 +169,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ loaded, progress, settings, isPro, updateProgress, updateSettings, setPro, resetProgress, cloud }),
-    [loaded, progress, settings, isPro, updateProgress, updateSettings, resetProgress, cloud],
+    () => ({ loaded, progress, settings, isPro, updateProgress, updateSettings, setPro, resetProgress, cloud, saveFailed }),
+    [loaded, progress, settings, isPro, updateProgress, updateSettings, resetProgress, cloud, saveFailed],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

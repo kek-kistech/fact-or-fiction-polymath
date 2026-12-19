@@ -14,13 +14,15 @@ export async function loadJson<T>(key: string): Promise<T | null> {
   }
 }
 
-export async function saveJson(key: string, data: unknown): Promise<void> {
+/** Returns false when the write failed (storage full, private mode, or unavailable); the game keeps working in memory. */
+export async function saveJson(key: string, data: unknown): Promise<boolean> {
   try {
     const value = JSON.stringify(data);
     if (isNative) await Preferences.set({ key, value });
     else localStorage.setItem(key, value);
+    return true;
   } catch {
-    /* storage full or unavailable: the game keeps working in memory */
+    return false;
   }
 }
 

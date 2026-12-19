@@ -71,3 +71,14 @@ body {
     transition-duration: 1ms !important;
   }
 }
+
+/* One consistent, visible focus treatment for every control (DESIGN.md brass). */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brass);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-brass) 35%, transparent);
+  color: var(--color-parchment);
+}
