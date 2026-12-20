@@ -2,6 +2,7 @@ import { useRef, useState, type PointerEvent } from "react";
 import type { Fact } from "../game/types";
 import { DISCIPLINE_META } from "../disciplines";
 import { CardArt } from "./CardArt";
+import { DisciplineIcon } from "./icons";
 
 const THRESHOLD = 90;
 
@@ -63,33 +64,36 @@ export function SwipeCard({
     >
       <div
         key={fact.id}
-        className={`animate-card-in overflow-hidden rounded-3xl border bg-ink-800 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.8)] transition-colors ${
-          verdict === true ? "border-emerald-400/70" : verdict === false ? "border-rose-400/70" : "border-white/10"
+        className={`animate-card-in overflow-hidden rounded-2xl border bg-gallery shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)] transition-colors ${
+          verdict === true ? "border-emerald" : verdict === false ? "border-terracotta" : "border-brass/[0.22]"
         }`}
       >
         <div className="relative aspect-[4/3]">
           <CardArt fact={fact} />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-800 via-transparent to-black/30" />
-          <div className="absolute left-3 right-3 top-3 flex items-center justify-between gap-2">
-            <span className="rounded-full border border-white/15 bg-black/50 px-3 py-1 text-[13px] font-semibold backdrop-blur" style={{ color: meta.accent }}>
-              {meta.icon} {fact.discipline}
+          {/* Gallery vignette: darkens the edges and fades the plate into the placard below. */}
+          <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_60px_rgba(12,11,14,0.65)]" />
+          <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-gallery via-transparent to-obsidian/40" />
+          <div className="absolute top-3 right-3 left-3 flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 rounded-lg border border-ash/60 bg-obsidian/80 px-2.5 py-1 text-[13px] font-semibold text-parchment">
+              <DisciplineIcon discipline={fact.discipline} size={16} style={{ color: meta.accent }} />
+              {fact.discipline}
             </span>
-            {badge && <span className="rounded-full border border-white/15 bg-black/50 px-3 py-1 text-[13px] font-medium tabular-nums text-slate-200 backdrop-blur">{badge}</span>}
+            {badge && <span className="rounded-lg border border-ash/60 bg-obsidian/80 px-2.5 py-1 text-[13px] font-medium text-parchment tabular-nums">{badge}</span>}
           </div>
           {pull !== 0 && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <span
-                className={`rounded-2xl border-2 px-5 py-2 text-2xl font-black tracking-widest shadow-xl ${
-                  pull > 0 ? "border-emerald-400 bg-emerald-950/85 text-emerald-300" : "border-rose-400 bg-rose-950/85 text-rose-300"
+                className={`rounded-lg border-2 bg-obsidian/85 px-5 py-1.5 font-serif text-2xl font-semibold tracking-[0.18em] text-parchment uppercase ${
+                  pull > 0 ? "border-emerald" : "border-terracotta"
                 }`}
-                style={{ opacity: Math.abs(pull), transform: `scale(${0.8 + Math.abs(pull) * 0.2}) rotate(${pull > 0 ? -8 : 8}deg)` }}
+                style={{ opacity: Math.abs(pull), transform: `rotate(${pull > 0 ? -6 : 6}deg)` }}
               >
-                {pull > 0 ? "FACT" : "FICTION"}
+                {pull > 0 ? "Fact" : "Fiction"}
               </span>
             </div>
           )}
         </div>
-        <p className="font-display px-5 pb-6 pt-2 text-[22px] font-semibold leading-snug text-white">{fact.statement}</p>
+        <p className="px-5 pt-2 pb-6 font-serif text-[22px] leading-snug font-medium tracking-[-0.02em] text-parchment">{fact.statement}</p>
       </div>
     </div>
   );

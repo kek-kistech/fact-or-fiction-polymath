@@ -1,18 +1,18 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { CloseIcon } from "./icons";
-import { levelFromXp } from "../game/xp";
+import { levelFromXp, toRoman } from "../game/xp";
 import type { ImageCredit } from "../data";
 
 export function ImageCreditLine({ credit }: { credit: ImageCredit }) {
   return (
-    <p className="mt-2 text-[11px] leading-snug text-slate-500">
+    <p className="mt-2 text-[11px] leading-snug text-stone">
       Image:{" "}
-      <a href={credit.source} target="_blank" rel="noreferrer" className="underline decoration-slate-600">
+      <a href={credit.source} target="_blank" rel="noreferrer" className="underline decoration-ash underline-offset-2 hover:text-parchment">
         {credit.author || "Wikimedia Commons"}
       </a>
       {" · "}
       {credit.licenseUrl ? (
-        <a href={credit.licenseUrl} target="_blank" rel="noreferrer" className="underline decoration-slate-600">
+        <a href={credit.licenseUrl} target="_blank" rel="noreferrer" className="underline decoration-ash underline-offset-2 hover:text-parchment">
           {credit.license}
         </a>
       ) : (
@@ -24,18 +24,18 @@ export function ImageCreditLine({ credit }: { credit: ImageCredit }) {
 
 type Variant = "primary" | "secondary" | "ghost" | "fact" | "fiction";
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-amber-400 text-slate-950 hover:bg-amber-300",
-  secondary: "bg-white/8 text-slate-100 border border-white/10 hover:bg-white/12",
-  ghost: "text-slate-300 hover:bg-white/8",
-  fact: "bg-emerald-600 text-white hover:bg-emerald-500",
-  fiction: "bg-rose-600 text-white hover:bg-rose-500",
+  primary: "bg-brass text-obsidian hover:bg-brass-soft",
+  secondary: "border border-ash/70 bg-gallery text-parchment hover:bg-velvet",
+  ghost: "text-stone hover:bg-velvet hover:text-parchment",
+  fact: "border border-emerald bg-emerald/90 text-parchment hover:bg-emerald",
+  fiction: "border border-terracotta bg-terracotta/90 text-parchment hover:bg-terracotta",
 };
 
 export function Button({ variant = "primary", className = "", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   return (
     <button
       type="button"
-      className={`min-h-12 rounded-2xl px-5 font-semibold transition active:scale-[0.97] disabled:opacity-40 disabled:active:scale-100 ${VARIANTS[variant]} ${className}`}
+      className={`min-h-12 rounded-xl px-5 font-semibold transition active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100 ${VARIANTS[variant]} ${className}`}
       {...rest}
     />
   );
@@ -43,18 +43,26 @@ export function Button({ variant = "primary", className = "", ...rest }: ButtonH
 
 export function LevelBar({ xp, compact = false }: { xp: number; compact?: boolean }) {
   const lv = levelFromXp(xp);
+  const pct = Math.round(lv.progress * 100);
   return (
     <div>
       <div className={`flex items-baseline justify-between ${compact ? "text-xs" : "text-[13px]"} font-medium`}>
-        <span className="text-slate-200">
-          Level {lv.level} · <span className="text-amber-300">{lv.title}</span>
+        <span className="text-parchment">
+          Level <span className="font-serif font-semibold">{toRoman(lv.level)}</span> · <span className="text-brass">{lv.title}</span>
         </span>
-        <span className="tabular-nums text-slate-400">
+        <span className="text-stone tabular-nums">
           {lv.intoLevel} / {lv.levelSize} XP
         </span>
       </div>
-      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
-        <div className="h-full rounded-full bg-amber-400 transition-[width] duration-500" style={{ width: `${Math.round(lv.progress * 100)}%` }} />
+      <div
+        className="mt-1.5 h-1 overflow-hidden rounded-sm bg-ash/50"
+        role="progressbar"
+        aria-label={`Level ${lv.level} progress`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+      >
+        <div className="h-full bg-brass transition-[width] duration-500" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -139,7 +147,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 export function Toast({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <div role="status" aria-live="polite" className="animate-pop fixed left-1/2 top-[max(1rem,env(safe-area-inset-top))] z-[60] -translate-x-1/2 rounded-2xl border border-amber-400/40 bg-ink-900 px-4 py-2.5 text-sm font-semibold text-amber-200 shadow-2xl">
+    <div role="status" aria-live="polite" className="animate-pop fixed left-1/2 top-[max(1rem,env(safe-area-inset-top))] z-[60] max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-xl border border-brass/40 bg-gallery px-4 py-2.5 text-center text-sm font-semibold text-parchment shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
       {message}
     </div>
   );

@@ -22,9 +22,9 @@ import { BackIcon, CompassIcon, DisciplineIcon, LaurelIcon, RuleOrnament } from 
 import type { PlayConfig } from "./Play";
 
 /* Buttons for the arena screens, on the DESIGN.md tokens. */
-const PRIMARY = "min-h-12 rounded-2xl bg-brass px-5 font-semibold text-obsidian transition hover:bg-brass-soft active:scale-[0.98] disabled:opacity-40";
+const PRIMARY = "min-h-12 rounded-xl bg-brass px-5 font-semibold text-obsidian transition hover:bg-brass-soft active:scale-[0.98] disabled:opacity-40";
 const SECONDARY =
-  "min-h-12 rounded-2xl border border-ash/70 bg-obsidian/80 px-5 font-semibold text-parchment transition hover:bg-velvet active:scale-[0.98] disabled:opacity-40";
+  "min-h-12 rounded-xl border border-ash/70 bg-obsidian/80 px-5 font-semibold text-parchment transition hover:bg-velvet active:scale-[0.98] disabled:opacity-40";
 
 export function ThemeIcon({ theme, size = 24, className = "" }: { theme: ArenaTheme; size?: number; className?: string }) {
   return theme === "Mixed" ? (
@@ -288,7 +288,7 @@ export function ArenaLobby({ code, onStart, onBack, onAccount, onOpenRoom, toast
 }
 
 function themeLabel(theme: ArenaTheme | string): string {
-  return theme === "Mixed" ? "Mixed subjects" : theme;
+  return theme === "Mixed" ? "Mixed disciplines" : theme;
 }
 
 /* ---------------------------------------------------------------- Private rooms */
@@ -431,7 +431,7 @@ function CreateRoom({ onCreated, onCancel }: { onCreated: (r: RoomInfo) => void;
   return (
     <Panel className="mt-4">
       <fieldset>
-        <legend className="text-sm font-semibold text-parchment">Subject</legend>
+        <legend className="text-sm font-semibold text-parchment">Discipline</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {THEMES.map((t) => (
             <button key={t} type="button" aria-pressed={theme === t} className={`${chip(theme === t)} flex items-center gap-1.5`} onClick={() => setTheme(t)}>
@@ -727,7 +727,7 @@ export function ArenaResults({ result, onNext, onHome, onFinal, toast }: Results
         <Header title={run.code ? `Room ${run.code}` : `Arena ${run.id}`} onBack={onHome} />
         <Panel className="mt-5 text-center">
           <ThemeIcon theme={run.theme as ArenaTheme} size={36} className="mx-auto text-brass" />
-          <p className="mt-2 text-xs font-semibold tracking-[0.14em] text-stone uppercase">{run.theme === "Mixed" ? "Mixed subjects" : run.theme}</p>
+          <p className="mt-2 text-xs font-semibold tracking-[0.14em] text-stone uppercase">{themeLabel(run.theme)}</p>
           {submitError ? (
             <>
               <p className="mt-3 text-parchment">{submitError}</p>

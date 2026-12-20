@@ -1,8 +1,9 @@
 import type { Fact } from "../game/types";
 import { DISCIPLINE_META } from "../disciplines";
 import { hashString } from "../game/rng";
+import { DisciplineIcon } from "./icons";
 
-/** Painted image when the card has one; otherwise generated art from the discipline palette and the fact's motif. */
+/** Painted image when the card has one; otherwise generated art from the discipline pigment and its line icon. */
 export function CardArt({ fact, className = "" }: { fact: Fact; className?: string }) {
   const meta = DISCIPLINE_META[fact.discipline];
   if (fact.image) {
@@ -31,12 +32,11 @@ export function CardArt({ fact, className = "" }: { fact: Fact; className?: stri
       />
       <svg className="absolute inset-0 h-full w-full opacity-[0.12]" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
         {Array.from({ length: 7 }, (_, i) => (
-          <circle key={i} cx={200} cy={150} r={30 + i * 32} fill="none" stroke="white" strokeWidth={1} />
+          <circle key={i} cx={200} cy={150} r={30 + i * 32} fill="none" stroke="#F3EFE6" strokeWidth={1} />
         ))}
       </svg>
-      <span className="absolute left-4 bottom-10 text-[44px] opacity-25 select-none">{meta.icon}</span>
-      <span className="absolute inset-0 flex items-center justify-center text-[96px] leading-none drop-shadow-[0_8px_24px_rgba(0,0,0,0.45)] select-none">
-        {fact.motif ?? meta.icon}
+      <span className="absolute inset-0 flex items-center justify-center" style={{ color: meta.accent }}>
+        <DisciplineIcon discipline={fact.discipline} size={112} className="opacity-70" />
       </span>
     </div>
   );

@@ -76,12 +76,12 @@ export function SubmitFactSheet({ open, onClose, toast }: { open: boolean; onClo
     toast("Opening your email app. Thanks for contributing!");
   };
 
-  const field = "w-full rounded-2xl border border-white/15 bg-ink-900 p-3 text-[15px] text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400";
-  const label = "mb-1.5 block text-[13px] font-medium text-slate-300";
+  const field = "w-full rounded-xl border border-ash bg-obsidian p-3 text-[15px] text-parchment placeholder:text-ash focus:border-brass";
+  const label = "mb-1.5 block text-[13px] font-medium text-parchment";
 
   return (
     <Sheet open={open} onClose={onClose} title="Submit a fact">
-      <p className="mb-4 text-sm text-slate-400">
+      <p className="mb-4 text-sm text-stone">
         Suggest a card for the game. The developer checks every submission against its source before adding it. Your email app opens with the details filled in, so just
         press send.
       </p>
@@ -111,8 +111,8 @@ export function SubmitFactSheet({ open, onClose, toast }: { open: boolean; onClo
                 type="button"
                 aria-pressed={isFact === v}
                 onClick={() => setIsFact(v)}
-                className={`min-h-11 rounded-2xl border text-sm font-semibold transition ${
-                  isFact === v ? (v ? "border-emerald-400 bg-emerald-500/15 text-emerald-200" : "border-rose-400 bg-rose-500/15 text-rose-200") : "border-white/15 bg-ink-900 text-slate-300"
+                className={`min-h-12 rounded-xl border text-sm font-semibold transition ${
+                  isFact === v ? (v ? "border-emerald bg-emerald/20 text-parchment" : "border-terracotta bg-terracotta/20 text-parchment") : "border-ash bg-obsidian text-stone hover:text-parchment"
                 }`}
               >
                 {v ? "Fact (true)" : "Fiction (false)"}
@@ -134,9 +134,9 @@ export function SubmitFactSheet({ open, onClose, toast }: { open: boolean; onClo
         </div>
 
         {issues.length > 0 && (
-          <ul className="space-y-1 rounded-2xl border border-amber-500/40 bg-amber-950/50 p-3 text-sm text-amber-200" role="alert">
+          <ul className="list-disc space-y-1 rounded-xl border border-terracotta/60 bg-terracotta/15 p-3 pl-7 text-sm text-parchment" role="alert">
             {issues.map((i) => (
-              <li key={i}>• {i}</li>
+              <li key={i}>{i}</li>
             ))}
           </ul>
         )}
@@ -148,12 +148,12 @@ export function SubmitFactSheet({ open, onClose, toast }: { open: boolean; onClo
 
       {history.length > 0 && (
         <div className="mt-6">
-          <h3 className="text-sm font-semibold text-slate-300">Your submissions ({history.length})</h3>
+          <h3 className="text-sm font-semibold text-parchment">Your submissions ({history.length})</h3>
           <ul className="mt-2 space-y-2">
             {history.slice(0, 10).map((h) => (
-              <li key={h.sentAt} className="rounded-xl bg-white/5 p-3 text-sm">
-                <p className="text-white">{h.statement}</p>
-                <p className="mt-0.5 text-xs text-slate-400">
+              <li key={h.sentAt} className="rounded-xl border border-ash/60 bg-obsidian p-3 text-sm">
+                <p className="text-parchment">{h.statement}</p>
+                <p className="mt-0.5 text-xs text-stone">
                   {h.discipline} · sent {new Date(h.sentAt).toLocaleDateString()}
                 </p>
               </li>

@@ -121,7 +121,7 @@ const MESSAGES: Record<string, string> = {
   report_limit: "You've reached today's report limit.",
   answer_key_empty: "The arena isn't set up yet.",
   room_not_found: "No room has that code. Check it and try again.",
-  room_invalid: "Choose a subject and a length for the room.",
+  room_invalid: "Choose a discipline and a length for the room.",
   room_limit: "You've created 10 rooms today. Try again tomorrow.",
 };
 

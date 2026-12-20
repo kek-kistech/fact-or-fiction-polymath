@@ -229,26 +229,47 @@ export function Home({ onPlay, onPro, onSubmitFact, onHowToPlay, onAccount, onAr
 
       {/* MODES */}
       <h2 className="sr-only">Modes</h2>
+      {/* One tap starts a mixed round; choosing a discipline is the secondary path below. */}
       <section aria-label="Modes" className="mt-4 grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => setPicker("classic")} className="rounded-3xl border border-ash/60 bg-gallery p-4 text-left transition hover:bg-velvet active:scale-[0.98]">
+        <button
+          type="button"
+          onClick={() => onPlay({ mode: "classic", discipline: "All" })}
+          className="flex flex-col rounded-3xl border border-ash/60 bg-gallery p-4 text-left transition hover:bg-velvet active:scale-[0.98]"
+        >
           <BookmarkIcon size={28} className="text-brass" />
           <h3 className="mt-2 font-semibold text-parchment">Classic</h3>
-          <p className="text-[13px] text-stone">10 cards, learn as you go</p>
+          <p className="text-[13px] leading-snug text-stone">10 cards, learn as you go</p>
+          <p className="mt-auto pt-1 text-[12px] font-medium text-brass-soft">No time limit</p>
         </button>
-        <button type="button" onClick={() => setPicker("blitz")} className="rounded-3xl border border-ash/60 bg-gallery p-4 text-left transition hover:bg-velvet active:scale-[0.98]">
+        <button
+          type="button"
+          onClick={() => onPlay({ mode: "blitz", discipline: "All" })}
+          className="flex flex-col rounded-3xl border border-ash/60 bg-gallery p-4 text-left transition hover:bg-velvet active:scale-[0.98]"
+        >
           <HourglassIcon size={28} className="text-brass" />
           <h3 className="mt-2 font-semibold text-parchment">Blitz</h3>
-          <p className="text-[13px] text-stone">
+          <p className="text-[13px] leading-snug text-stone">60 seconds, a miss costs 3s</p>
+          <p className="mt-auto pt-1 text-[12px] font-medium text-brass-soft">
             {progress.blitzHigh ? (
               <>
-                60 seconds · best <span className="tabular-nums">{progress.blitzHigh}</span>
+                Best <span className="tabular-nums">{progress.blitzHigh}</span>
               </>
             ) : (
-              "60 seconds, beat the clock"
+              "Beat the clock"
             )}
           </p>
         </button>
       </section>
+      <div className="mt-1 flex justify-center">
+        <button
+          type="button"
+          onClick={() => setPicker("classic")}
+          className="flex min-h-12 items-center gap-1.5 px-3 text-[13px] font-medium text-stone hover:text-parchment"
+        >
+          <CompassIcon size={18} className="text-brass" />
+          Or choose a discipline
+        </button>
+      </div>
 
       {cloudEnabled && (
         <button
@@ -259,7 +280,7 @@ export function Home({ onPlay, onPro, onSubmitFact, onHowToPlay, onAccount, onAr
           {live ? <ThemeIcon theme={live.theme} size={28} className="shrink-0 text-brass" /> : <LaurelIcon size={28} className="shrink-0 text-brass" />}
           <div className="flex-1">
             <h3 className="font-semibold text-parchment">
-              Arena{live && <span className="font-normal text-stone"> · {live.theme === "Mixed" ? "Mixed subjects" : live.theme}</span>}
+              Arena{live && <span className="font-normal text-stone"> · {live.theme === "Mixed" ? "Mixed disciplines" : live.theme}</span>}
             </h3>
             <p className="text-[13px] text-stone">
               {live ? (
@@ -300,7 +321,7 @@ export function Home({ onPlay, onPro, onSubmitFact, onHowToPlay, onAccount, onAr
         <QuillIcon size={28} className="shrink-0 text-brass" />
         <div className="flex-1">
           <h3 className="font-semibold text-parchment">
-            Submit a fact {!isPro && <span className="ml-1 rounded-md border border-brass/40 bg-brass/10 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-brass">PRO</span>}
+            Submit a fact{!isPro && <span className="font-normal text-brass"> · with Pro</span>}
           </h3>
           <p className="text-[13px] text-stone">Suggest a card for the developer to review</p>
         </div>
@@ -374,7 +395,26 @@ export function Home({ onPlay, onPro, onSubmitFact, onHowToPlay, onAccount, onAr
         </button>
       </div>
 
-      <Sheet open={!!picker} onClose={() => setPicker(null)} title={picker === "blitz" ? "Blitz: choose a subject" : "Choose a discipline"}>
+      <Sheet open={!!picker} onClose={() => setPicker(null)} title="Choose a discipline">
+        <div role="radiogroup" aria-label="Mode" className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-ash/60 bg-obsidian p-1">
+          {(
+            [
+              ["classic", "Classic", "10 cards"],
+              ["blitz", "Blitz", "60 seconds"],
+            ] as const
+          ).map(([m, label, hint]) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={picker === m}
+              onClick={() => setPicker(m)}
+              className={`min-h-12 rounded-lg text-sm font-semibold transition ${picker === m ? "bg-velvet text-parchment shadow-[inset_0_0_0_1px_rgba(212,175,55,0.45)]" : "text-stone hover:text-parchment"}`}
+            >
+              {label} <span className="font-normal text-stone">· {hint}</span>
+            </button>
+          ))}
+        </div>
         <div className="grid grid-cols-2 gap-2.5">
           <button type="button" onClick={() => pick("All")} className="col-span-2 flex items-center gap-2.5 rounded-2xl border border-brass/40 bg-brass/10 p-3.5 text-left font-semibold text-brass-soft hover:bg-brass/20">
             <CompassIcon size={22} className="shrink-0 text-brass" />
@@ -389,7 +429,7 @@ export function Home({ onPlay, onPro, onSubmitFact, onHowToPlay, onAccount, onAr
                   <DisciplineIcon discipline={d} size={20} className="shrink-0" style={{ color: DISCIPLINE_META[d].accent }} />
                   {d}
                 </div>
-                <div className="mt-0.5 text-xs text-stone">{pct === null ? "Not played" : `${pct}% mastery`}</div>
+                <div className="mt-0.5 text-xs text-stone">{pct === null ? "Not played yet" : `${pct}% correct`}</div>
               </button>
             );
           })}
