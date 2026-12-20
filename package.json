@@ -14,7 +14,8 @@
     "assets": "capacitor-assets generate --iconBackgroundColor '#0b0f17' --iconBackgroundColorDark '#0b0f17' --splashBackgroundColor '#0b0f17' --splashBackgroundColorDark '#0b0f17'",
     "cap:sync": "npm run build && cap sync",
     "android": "npm run cap:sync && cap open android",
-    "ios": "npm run cap:sync && cap open ios"
+    "ios": "npm run cap:sync && cap open ios",
+    "answer-key": "node scripts/build-answer-key.mjs"
   },
   "dependencies": {
     "@capacitor-community/admob": "^9.1.0",

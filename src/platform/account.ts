@@ -38,12 +38,15 @@ async function readError(res: Response): Promise<string> {
   return `Request failed (${res.status})`;
 }
 
+/** Message of the error thrown when the server can't be reached at all. */
+export const OFFLINE = "Can't reach the server. Check your connection and try again.";
+
 async function request(path: string, init: RequestInit): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(`${CLOUD.url}${path}`, init);
   } catch {
-    throw new AccountError("Can't reach the server. Check your connection and try again.");
+    throw new AccountError(OFFLINE);
   }
   if (!res.ok) throw new AccountError(await readError(res));
   return res;
@@ -135,4 +138,17 @@ export async function pushProgress(session: Session, progress: Progress): Promis
 export async function deleteAccount(session: Session): Promise<void> {
   await request("/rest/v1/rpc/delete_my_account", { method: "POST", headers: headers(session.accessToken), body: "{}" });
   await removeKey(SESSION_KEY);
+}
+
+/** Calls a database function. Signed-in calls refresh the session first; `anonymous` calls send only the public key. */
+export async function rpc<T>(name: string, args: Record<string, unknown> = {}, opts: { anonymous?: boolean } = {}): Promise<T> {
+  let token: string | undefined;
+  if (!opts.anonymous) {
+    const s = await currentSession();
+    if (!s) throw new AccountError("not_signed_in");
+    token = s.accessToken;
+  }
+  const res = await request(`/rest/v1/rpc/${name}`, { method: "POST", headers: headers(token), body: JSON.stringify(args) });
+  const text = await res.text();
+  return (text ? JSON.parse(text) : null) as T;
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AnswerRecord, Discipline, Fact, Mode, RoundResult } from "../game/types";
-import { FACTS, IMAGE_CREDITS } from "../data";
+import { FACTS, FACTS_BY_ID, IMAGE_CREDITS } from "../data";
 import { blitzStream, buildDeck, reviewDeck } from "../game/deck";
 import { dailyDeck } from "../game/daily";
 import { xpForCorrect } from "../game/xp";
@@ -17,11 +17,14 @@ export interface PlayConfig {
   mode: Mode;
   discipline: Discipline | "All";
   dailyNumber?: number;
+  /** Multiplayer arena: a Blitz run on the arena's fixed deck, timed against the server's start. */
+  arena?: { id: number; theme: string; deck: string[]; elapsedMs: number };
 }
 
 export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinish: (r: RoundResult) => void; onQuit: () => void }) {
   const { progress, updateProgress } = useStore();
   const isBlitz = config.mode === "blitz";
+  const arena = config.arena;
 
   // Build the round once, from the progress snapshot at the start.
   const [deck] = useState<Fact[]>(() =>
@@ -33,13 +36,21 @@ export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinis
           ? buildDeck(FACTS, progress, { discipline: config.discipline })
           : [],
   );
-  const next = useMemo(() => blitzStream(FACTS, config.discipline), [config.discipline]);
+  // Arena timing: the run started `elapsedMs` before this screen opened (non-zero after a reload).
+  const arenaStart = useRef(performance.now() - (arena?.elapsedMs ?? 0));
+  const arenaLog = useRef<{ i: number; a: boolean; t: number }[]>([]);
+  const wrongs = useRef(0);
+  const next = useMemo(() => {
+    if (!arena) return blitzStream(FACTS, config.discipline);
+    // Arena: everyone plays the same order, and the card shown is always the deck position the server will score.
+    return () => FACTS_BY_ID.get(arena.deck[Math.min(arenaLog.current.length, arena.deck.length - 1)])!;
+  }, [arena, config.discipline]);
 
   const [index, setIndex] = useState(0);
   const [card, setCard] = useState<Fact>(() => (isBlitz ? next() : deck[0]));
   const [answer, setAnswer] = useState<null | { correct: boolean; xp: number }>(null);
   const [streak, setStreak] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(BLITZ_SECONDS);
+  const [timeLeft, setTimeLeft] = useState(arena ? Math.max(0, BLITZ_SECONDS - Math.floor(arena.elapsedMs / 1000)) : BLITZ_SECONDS);
   const answers = useRef<AnswerRecord[]>([]);
   const best = useRef(0);
   const finished = useRef(false);
@@ -57,12 +68,14 @@ export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinis
       bestStreak: best.current,
       xp: list.reduce((s, a) => s + a.xp, 0),
       dailyNumber: config.dailyNumber,
+      arena: arena && { id: arena.id, theme: arena.theme, answers: arenaLog.current },
     });
   }, [config, onFinish]);
 
   const advance = useCallback(() => {
     setAnswer(null);
     if (isBlitz) {
+      if (arena && arenaLog.current.length >= arena.deck.length) return finish();
       setCard(next());
       return;
     }
@@ -74,6 +87,13 @@ export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinis
   const respond = useCallback(
     (saidFact: boolean) => {
       if (answer || finished.current) return;
+      if (arena) {
+        const t = Math.round(performance.now() - arenaStart.current);
+        const prev = arenaLog.current.at(-1)?.t ?? 0;
+        // The server ignores answers under 0.35 s apart, so a stray double tap is dropped here instead.
+        if (t - prev < 360) return;
+        arenaLog.current = [...arenaLog.current, { i: arenaLog.current.length, a: saidFact, t }];
+      }
       const correct = saidFact === card.isFact;
       const newStreak = correct ? streak + 1 : 0;
       const xp = correct ? xpForCorrect(card.difficulty, newStreak, config.mode) : 0;
@@ -83,7 +103,10 @@ export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinis
       setAnswer({ correct, xp });
       updateProgress((p) => recordAnswer(p, card, correct, xp, newStreak));
       feedback(correct ? (newStreak >= 3 && newStreak % 5 === 0 ? "streak" : "correct") : "wrong");
-      if (isBlitz && !correct) setTimeLeft((t) => Math.max(0, t - BLITZ_PENALTY));
+      if (isBlitz && !correct) {
+        wrongs.current += 1;
+        setTimeLeft((t) => Math.max(0, t - BLITZ_PENALTY));
+      }
     },
     [answer, card, streak, config.mode, isBlitz, updateProgress],
   );
@@ -95,12 +118,19 @@ export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinis
     return () => clearTimeout(t);
   }, [isBlitz, answer, advance]);
 
-  // Blitz clock.
+  // Blitz clock. Arena runs follow real elapsed time (as the server does), so they survive a slow device or a reload.
   useEffect(() => {
     if (!isBlitz) return;
+    if (arena) {
+      const id = setInterval(() => {
+        const left = BLITZ_SECONDS * 1000 - (performance.now() - arenaStart.current) - BLITZ_PENALTY * 1000 * wrongs.current;
+        setTimeLeft(Math.max(0, Math.ceil(left / 1000)));
+      }, 200);
+      return () => clearInterval(id);
+    }
     const id = setInterval(() => setTimeLeft((t) => Math.max(0, t - 1)), 1000);
     return () => clearInterval(id);
-  }, [isBlitz]);
+  }, [isBlitz, arena]);
   useEffect(() => {
     if (!isBlitz) return;
     if (timeLeft === 0) finish();
@@ -117,11 +147,11 @@ export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinis
       } else if (!isBlitz && (k === "enter" || k === " ")) {
         e.preventDefault();
         advance();
-      } else if (k === "escape") onQuit();
+      } else if (k === "escape") (arena ? finish : onQuit)();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [answer, respond, advance, isBlitz, onQuit]);
+  }, [answer, respond, advance, isBlitz, onQuit, arena, finish]);
 
   if (!card) {
     return (
@@ -132,12 +162,12 @@ export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinis
     );
   }
 
-  const title = config.mode === "daily" ? `Daily #${config.dailyNumber}` : config.mode === "review" ? "Review" : isBlitz ? "⚡ Blitz" : config.discipline === "All" ? "Mixed" : config.discipline;
+  const title = config.mode === "daily" ? `Daily #${config.dailyNumber}` : config.mode === "review" ? "Review" : arena ? `Arena · ${arena.theme}` : isBlitz ? "⚡ Blitz" : config.discipline === "All" ? "Mixed" : config.discipline;
 
   return (
     <div className="flex flex-1 flex-col">
       <header className="flex items-center gap-3 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <button type="button" aria-label="Quit round" onClick={onQuit} className="h-10 w-10 shrink-0 rounded-full text-slate-400 hover:bg-white/10 hover:text-white">
+        <button type="button" aria-label={arena ? "End run and submit" : "Quit round"} onClick={arena ? finish : onQuit} className="h-10 w-10 shrink-0 rounded-full text-slate-400 hover:bg-white/10 hover:text-white">
           ✕
         </button>
         <div className="flex-1">

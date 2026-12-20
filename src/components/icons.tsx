@@ -224,3 +224,19 @@ export const CloseIcon = (p: IconProps) => (
     <path d="M6 6l12 12M18 6 6 18" />
   </Icon>
 );
+
+/** Back (screen headers). */
+export const BackIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M15 5l-7 7 7 7" />
+  </Icon>
+);
+
+/** Arena: crossed laurels around a star. */
+export const LaurelIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M8 20c-3.5-2-5-5.5-4.5-10M16 20c3.5-2 5-5.5 4.5-10" />
+    <path d="M4.6 13.5c1.2.1 2.2.7 2.8 1.7M3.8 10.2c1.1.4 1.9 1.2 2.3 2.2M19.4 13.5c-1.2.1-2.2.7-2.8 1.7M20.2 10.2c-1.1.4-1.9 1.2-2.3 2.2" />
+    <path d="m12 5.5 1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5Z" />
+  </Icon>
+);

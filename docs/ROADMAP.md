@@ -17,6 +17,7 @@
 - [ ] **Card art:** painted illustrations for the 139 cards that currently use generated motif art (needs an image-generation budget, or your own art)
 - [ ] **Remote fact packs:** fetch new cards from GitHub Pages so content updates ship without a store release (the original prototype had a manual version of this)
 - [ ] **Daily reminder notification** at a time the user picks (`@capacitor/local-notifications`); one of the strongest retention levers for daily games
+- [ ] **Multiplayer Blitz:** timed arenas on a shared deck, then rooms with friends (plan: docs/multiplayer-blitz.md)
 - [ ] **Leaderboards:** Google Play Games / Game Center for Blitz high scores
 - [ ] **Premium fact packs** (for example Astronomy, Music, African History) as additional in-app purchases
 - [ ] **Localisation:** French and Twi/Akan versions of the fact bank
