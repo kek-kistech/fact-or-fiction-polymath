@@ -240,3 +240,74 @@ export const LaurelIcon = (p: IconProps) => (
     <path d="m12 5.5 1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5Z" />
   </Icon>
 );
+
+/** Correct verdict. */
+export const CheckIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </Icon>
+);
+
+/** Forward (Fact, next card). */
+export const ForwardIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 5l7 7-7 7" />
+  </Icon>
+);
+
+/** Daily habit: a calendar leaf. */
+export const CalendarIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="4" y="5.5" width="16" height="14.5" rx="1.5" />
+    <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8 14h2M12 14h2M16 14h0M8 17h2M12 17h2" />
+  </Icon>
+);
+
+/** Long streak: a sunburst. */
+export const SunburstIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="3.5" />
+    <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" />
+  </Icon>
+);
+
+const ACHIEVEMENT_ICONS: Record<string, (p: IconProps) => ReactNode> = {
+  "first-round": (p) => <BookmarkIcon {...p} />,
+  perfect: (p) => <CheckIcon {...p} />,
+  "streak-10": (p) => <FlameIcon {...p} />,
+  "streak-25": (p) => <SunburstIcon {...p} />,
+  "blitz-15": (p) => <HourglassIcon {...p} />,
+  "daily-3": (p) => <CalendarIcon {...p} />,
+  "daily-7": (p) => <RevisitIcon {...p} />,
+  "all-disciplines": (p) => <CompassIcon {...p} />,
+  "level-5": (p) => <LaurelIcon {...p} />,
+  century: (p) => <PorticoIcon {...p} />,
+};
+
+/** An achievement's line icon, set in a seal (a hairline ring). */
+export function AchievementSeal({ id, earned = true, size = 44 }: { id: string; earned?: boolean; size?: number }) {
+  const Glyph = ACHIEVEMENT_ICONS[id] ?? ((p: IconProps) => <LaurelIcon {...p} />);
+  return (
+    <span
+      className={`grid shrink-0 place-items-center rounded-full border ${earned ? "border-brass/60 bg-brass/10 text-brass" : "border-ash/60 text-ash"}`}
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    >
+      {Glyph({ size: Math.round(size * 0.5) })}
+    </span>
+  );
+}
+
+/** Opens outside the app. */
+export const ExternalIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M14 5h5v5M19 5l-8 8M17 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7H10" />
+  </Icon>
+);
+
+/** Support. */
+export const HeartIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 19.5s-7.5-4.4-7.5-9.7A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.5 2.2c0 5.3-7.5 9.7-7.5 9.7Z" />
+  </Icon>
+);

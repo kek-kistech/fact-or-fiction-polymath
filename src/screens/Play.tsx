@@ -9,6 +9,7 @@ import { useStore } from "../store";
 import { feedback } from "../platform/feedback";
 import { SwipeCard } from "../components/SwipeCard";
 import { Button, ImageCreditLine } from "../components/ui";
+import { BackIcon, CheckIcon, CloseIcon, FlameIcon, ForwardIcon, HourglassIcon } from "../components/icons";
 
 const BLITZ_SECONDS = 60;
 const BLITZ_PENALTY = 3;
@@ -18,7 +19,7 @@ export interface PlayConfig {
   discipline: Discipline | "All";
   dailyNumber?: number;
   /** Multiplayer arena: a Blitz run on the arena's fixed deck, timed against the server's start. */
-  arena?: { id: number; theme: string; deck: string[]; elapsedMs: number };
+  arena?: { id: number; theme: string; deck: string[]; elapsedMs: number; code?: string };
 }
 
 export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinish: (r: RoundResult) => void; onQuit: () => void }) {
@@ -68,7 +69,7 @@ export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinis
       bestStreak: best.current,
       xp: list.reduce((s, a) => s + a.xp, 0),
       dailyNumber: config.dailyNumber,
-      arena: arena && { id: arena.id, theme: arena.theme, answers: arenaLog.current },
+      arena: arena && { id: arena.id, theme: arena.theme, answers: arenaLog.current, code: arena.code },
     });
   }, [config, onFinish]);
 
@@ -110,6 +111,14 @@ export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinis
     },
     [answer, card, streak, config.mode, isBlitz, updateProgress],
   );
+
+  // On short screens the explanation lands below the fold: bring it into view.
+  const explainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!answer || isBlitz) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    explainRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [answer, isBlitz]);
 
   // Blitz: auto-advance quickly after each answer.
   useEffect(() => {
@@ -156,40 +165,65 @@ export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinis
   if (!card) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-        <p className="text-slate-300">No cards to review right now. Nice work!</p>
+        <p className="font-serif text-xl text-parchment">No cards to review right now.</p>
+        <p className="text-stone">Every mistake has been put right.</p>
         <Button onClick={onQuit}>Back</Button>
       </div>
     );
   }
 
-  const title = config.mode === "daily" ? `Daily #${config.dailyNumber}` : config.mode === "review" ? "Review" : arena ? `Arena · ${arena.theme}` : isBlitz ? "⚡ Blitz" : config.discipline === "All" ? "Mixed" : config.discipline;
+  const title =
+    config.mode === "daily"
+      ? `Daily #${config.dailyNumber}`
+      : config.mode === "review"
+        ? "Review"
+        : arena
+          ? `${arena.code ? `Room ${arena.code}` : "Arena"} · ${arena.theme}`
+          : isBlitz
+            ? "Blitz"
+            : config.discipline === "All"
+              ? "Mixed"
+              : config.discipline;
+  const urgent = isBlitz && timeLeft <= 10;
+  const progressPct = isBlitz ? (timeLeft / BLITZ_SECONDS) * 100 : ((index + (answer ? 1 : 0)) / total) * 100;
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-center gap-3 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <button type="button" aria-label={arena ? "End run and submit" : "Quit round"} onClick={arena ? finish : onQuit} className="h-10 w-10 shrink-0 rounded-full text-slate-400 hover:bg-white/10 hover:text-white">
-          ✕
+      <header className="flex items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
+        <button
+          type="button"
+          aria-label={arena ? "End run and submit" : "Quit round"}
+          onClick={arena ? finish : onQuit}
+          className="-ml-1 grid size-12 shrink-0 place-items-center rounded-xl text-stone hover:bg-velvet hover:text-parchment"
+        >
+          <CloseIcon size={22} />
         </button>
-        <div className="flex-1">
-          <div className="mb-1.5 flex items-center justify-between text-[13px] font-semibold">
-            <span className="text-slate-200">{title}</span>
+        <div className="min-w-0 flex-1">
+          <div className="mb-1.5 flex items-center justify-between gap-2 text-[13px] font-semibold">
+            <span className="truncate text-parchment">{title}</span>
             {isBlitz ? (
-              <span className={`tabular-nums ${timeLeft <= 10 ? "text-rose-400" : "text-amber-300"}`}>{timeLeft}s</span>
+              <span className={`flex items-center gap-1 tabular-nums ${urgent ? "text-parchment" : "text-brass"}`} aria-label={`${timeLeft} seconds left`}>
+                <HourglassIcon size={15} className={urgent ? "text-terracotta" : ""} />
+                {timeLeft}s
+              </span>
             ) : (
-              <span className="tabular-nums text-slate-400">
+              <span className="text-stone tabular-nums">
                 {index + 1} / {total}
               </span>
             )}
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-white/10">
-            <div
-              className={`h-full rounded-full transition-[width] duration-300 ${isBlitz && timeLeft <= 10 ? "bg-rose-500" : "bg-amber-400"}`}
-              style={{ width: `${isBlitz ? (timeLeft / BLITZ_SECONDS) * 100 : ((index + (answer ? 1 : 0)) / total) * 100}%` }}
-            />
+          <div className="h-1 overflow-hidden rounded-sm bg-ash/50">
+            <div className={`h-full transition-[width] duration-300 ${urgent ? "bg-terracotta" : "bg-brass"}`} style={{ width: `${progressPct}%` }} />
           </div>
         </div>
-        <div className={`shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-bold tabular-nums ${streak >= 3 ? "text-orange-300" : "text-slate-300"}`} aria-label={`Streak ${streak}`}>
-          🔥 {streak}
+        <div
+          className={`flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-sm font-semibold tabular-nums ${
+            streak >= 3 ? "border-brass/50 text-brass" : "border-ash/60 text-stone"
+          }`}
+          aria-label={`Streak ${streak}`}
+        >
+          <FlameIcon size={16} />
+          {streak}
         </div>
       </header>
 
@@ -199,44 +233,53 @@ export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinis
           locked={!!answer}
           verdict={answer ? answer.correct : null}
           onAnswer={respond}
-          badge={isBlitz ? `${answers.current.filter((a) => a.correct).length} ✓` : undefined}
+          badge={isBlitz ? `${answers.current.filter((a) => a.correct).length} correct` : undefined}
         />
 
         {answer && !isBlitz && (
-          <section className={`animate-pop mt-4 rounded-2xl border p-4 ${answer.correct ? "border-emerald-500/40 bg-emerald-950/50" : "border-rose-500/40 bg-rose-950/50"}`} aria-live="polite">
-            <div className="mb-1 flex items-center justify-between gap-2">
-              <p className={`font-bold ${answer.correct ? "text-emerald-300" : "text-rose-300"}`}>
-                {answer.correct ? (streak >= 2 ? `Correct! ${streak} in a row` : "Correct!") : `Not quite. It's ${card.isFact ? "a Fact" : "Fiction"}.`}
+          <section
+            ref={explainRef}
+            className={`animate-pop mt-4 mb-2 scroll-mb-40 rounded-2xl border bg-gallery p-4 ${answer.correct ? "border-emerald/70" : "border-terracotta/70"}`}
+            aria-live="polite"
+          >
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <p className="flex items-center gap-2 font-semibold text-parchment">
+                {answer.correct ? <CheckIcon size={20} className="text-emerald" /> : <CloseIcon size={20} className="text-terracotta" />}
+                {answer.correct ? (streak >= 2 ? `Correct · ${streak} in a row` : "Correct") : `Not quite. It's ${card.isFact ? "a Fact" : "Fiction"}.`}
               </p>
-              {answer.xp > 0 && <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[13px] font-bold tabular-nums text-amber-300">+{answer.xp} XP</span>}
+              {answer.xp > 0 && <span className="rounded-lg border border-brass/40 px-2 py-0.5 text-[13px] font-semibold text-brass tabular-nums">+{answer.xp} XP</span>}
             </div>
-            <p className="leading-relaxed text-slate-200">{card.explanation}</p>
+            <p className="leading-relaxed text-parchment/85">{card.explanation}</p>
             {card.image && IMAGE_CREDITS[card.image] && <ImageCreditLine credit={IMAGE_CREDITS[card.image]} />}
           </section>
         )}
         {answer && isBlitz && (
-          <p className={`animate-pop mt-3 text-center text-lg font-bold ${answer.correct ? "text-emerald-300" : "text-rose-300"}`}>
-            {answer.correct ? `+${answer.xp} XP` : `${card.isFact ? "Fact" : "Fiction"} · −${BLITZ_PENALTY}s`}
+          <p className="animate-pop mt-3 flex items-center justify-center gap-2 text-lg font-semibold text-parchment" aria-live="polite">
+            {answer.correct ? <CheckIcon size={20} className="text-emerald" /> : <CloseIcon size={20} className="text-terracotta" />}
+            {answer.correct ? <span className="tabular-nums">+{answer.xp} XP</span> : <span>{card.isFact ? "Fact" : "Fiction"} · −{BLITZ_PENALTY}s</span>}
           </p>
         )}
       </main>
 
-      <footer className="sticky bottom-0 border-t border-white/10 bg-ink-900/90 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-md">
+      <footer className="sticky bottom-0 border-t border-ash/60 bg-obsidian/95 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {answer && !isBlitz ? (
-          <Button className="w-full text-lg" onClick={advance}>
-            {index + 1 >= total ? "See results" : "Next card →"}
+          <Button className="flex w-full items-center justify-center gap-1.5 text-lg" onClick={advance}>
+            {index + 1 >= total ? "See results" : "Next card"}
+            <ForwardIcon size={20} />
           </Button>
         ) : (
           <div className="grid grid-cols-2 gap-3">
-            <Button variant="fiction" className="text-lg" disabled={!!answer} onClick={() => respond(false)}>
-              ← Fiction
+            <Button variant="fiction" className="flex items-center justify-center gap-1.5 text-lg" disabled={!!answer} onClick={() => respond(false)}>
+              <BackIcon size={20} />
+              Fiction
             </Button>
-            <Button variant="fact" className="text-lg" disabled={!!answer} onClick={() => respond(true)}>
-              Fact →
+            <Button variant="fact" className="flex items-center justify-center gap-1.5 text-lg" disabled={!!answer} onClick={() => respond(true)}>
+              Fact
+              <ForwardIcon size={20} />
             </Button>
           </div>
         )}
-        <p className="mt-2 text-center text-xs text-slate-500">Swipe the card right for Fact, left for Fiction</p>
+        <p className="mt-2 text-center text-xs text-stone">Swipe the card right for Fact, left for Fiction</p>
       </footer>
     </div>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arenaError, formatLeft, ordinal, timeLeft } from "../src/platform/arena";
+import { arenaError, formatLeft, normalizeRoomCode, ordinal, roomLink, timeLeft } from "../src/platform/arena";
 
 describe("arena helpers", () => {
   it("ordinal", () => {
@@ -15,10 +15,18 @@ describe("arena helpers", () => {
     expect(formatLeft(0)).toBe("closed");
     expect(formatLeft(48_400)).toBe("48s");
     expect(formatLeft(365_000)).toBe("6m 05s");
+    expect(formatLeft(86_400_000 - 1)).toBe("23h 59m");
+    expect(formatLeft(3_660_000)).toBe("1h 01m");
   });
   it("arenaError maps codes and keeps sentences", () => {
     expect(arenaError(new Error("name_taken"))).toBe("That name is taken. Try another.");
     expect(arenaError(new Error("Can't reach the server."))).toBe("Can't reach the server.");
     expect(arenaError(new Error("weird_code"))).toBe("Something went wrong. Please try again.");
+  });
+  it("room codes and links", () => {
+    expect(normalizeRoomCode(" kx7-q2m ")).toBe("KX7Q2M");
+    expect(normalizeRoomCode("abcdefgh")).toBe("ABCDEF");
+    expect(roomLink("https://x.io/app/", "KX7Q2M")).toBe("https://x.io/app/?room=KX7Q2M");
+    expect(roomLink("https://x.io/app", "KX7Q2M")).toBe("https://x.io/app/?room=KX7Q2M");
   });
 });

@@ -19,16 +19,30 @@ import { Onboarding } from "./screens/Onboarding";
 import { SubmitFactSheet } from "./screens/SubmitFact";
 import { AccountSheet } from "./screens/Account";
 import { ArenaLobby, ArenaResults } from "./screens/Arena";
-import { arena, ordinal } from "./platform/arena";
+import { arena, normalizeRoomCode, ordinal } from "./platform/arena";
 import { Toast } from "./components/ui";
 import { AstrolabeIcon, DialIcon, PorticoIcon } from "./components/icons";
 
 type Tab = "home" | "stats" | "settings";
-type View = { kind: "tab"; tab: Tab } | { kind: "play"; config: PlayConfig; key: number } | { kind: "results"; result: RoundResult; config: PlayConfig; earned: Achievement[]; leveledUp: boolean } | { kind: "onboarding" } | { kind: "arena" } | { kind: "arenaResults"; result: RoundResult };
+type View =
+  | { kind: "tab"; tab: Tab }
+  | { kind: "play"; config: PlayConfig; key: number }
+  | { kind: "results"; result: RoundResult; config: PlayConfig; earned: Achievement[]; leveledUp: boolean }
+  | { kind: "onboarding" }
+  | { kind: "arena"; code?: string }
+  | { kind: "arenaResults"; result: RoundResult };
+
+/** An invite link (?room=CODE) opens that room. Read once, then removed from the address bar. */
+const INVITE_CODE = (() => {
+  const code = cloudEnabled ? normalizeRoomCode(new URLSearchParams(window.location.search).get("room") ?? "") : "";
+  if (!code) return undefined;
+  window.history.replaceState(null, "", window.location.pathname);
+  return code.length === 6 ? code : undefined;
+})();
 
 export default function App() {
   const { loaded, progress, settings, updateProgress, updateSettings, isPro, saveFailed, cloud } = useStore();
-  const [view, setView] = useState<View>({ kind: "tab", tab: "home" });
+  const [view, setView] = useState<View>(INVITE_CODE ? { kind: "arena", code: INVITE_CODE } : { kind: "tab", tab: "home" });
   const [proOpen, setProOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -45,7 +59,7 @@ export default function App() {
 
   useEffect(() => {
     if (!loaded) return;
-    if (!settings.onboarded) setView({ kind: "onboarding" });
+    if (!settings.onboarded && viewRef.current.kind !== "arena") setView({ kind: "onboarding" });
     if (isNative) {
       void StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
       void SplashScreen.hide();
@@ -112,7 +126,7 @@ export default function App() {
       setView({ kind: "results", result, config, earned, leveledUp });
       void maybeShowInterstitial(isPro);
     },
-    [progress.xp, updateProgress, isPro, toast],
+    [progress.xp, updateProgress, isPro, toast]
   );
 
   if (!loaded) return <div className="flex-1" />;
@@ -130,14 +144,24 @@ export default function App() {
   } else if (view.kind === "play") {
     body = <Play key={view.key} config={view.config} onFinish={(r) => onFinish(r, view.config)} onQuit={() => setView({ kind: "tab", tab: "home" })} />;
   } else if (view.kind === "arena") {
-    body = <ArenaLobby onStart={startPlay} onBack={() => setView({ kind: "tab", tab: "home" })} onAccount={() => setAccountOpen(true)} toast={toast} />;
+    body = (
+      <ArenaLobby
+        key={view.code ?? "public"}
+        code={view.code}
+        onStart={startPlay}
+        onBack={() => setView(view.code ? { kind: "arena" } : { kind: "tab", tab: "home" })}
+        onAccount={() => setAccountOpen(true)}
+        onOpenRoom={(code) => setView({ kind: "arena", code })}
+        toast={toast}
+      />
+    );
   } else if (view.kind === "arenaResults") {
     body = (
       <ArenaResults
         result={view.result}
         toast={toast}
         onFinal={claimRewards}
-        onNext={() => setView({ kind: "arena" })}
+        onNext={() => setView({ kind: "arena", code: view.result.arena?.code })}
         onHome={() => setView({ kind: "tab", tab: "home" })}
       />
     );
@@ -168,9 +192,17 @@ export default function App() {
         )}
         {view.tab === "stats" && <Stats />}
         {view.tab === "settings" && (
-          <SettingsScreen toast={toast} onPro={() => setProOpen(true)} onReplayTutorial={() => setView({ kind: "onboarding" })} onAccount={() => setAccountOpen(true)} />
+          <SettingsScreen
+            toast={toast}
+            onPro={() => setProOpen(true)}
+            onReplayTutorial={() => setView({ kind: "onboarding" })}
+            onAccount={() => setAccountOpen(true)}
+          />
         )}
-        <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-xl border-t border-ash/60 bg-obsidian/95 pb-[env(safe-area-inset-bottom)]" aria-label="Main">
+        <nav
+          className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-xl border-t border-ash/60 bg-obsidian/95 pb-[env(safe-area-inset-bottom)]"
+          aria-label="Main"
+        >
           {(
             [
               ["home", PorticoIcon, "Play"],
@@ -183,7 +215,9 @@ export default function App() {
               type="button"
               aria-current={view.tab === tab ? "page" : undefined}
               onClick={() => setView({ kind: "tab", tab })}
-              className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium transition ${view.tab === tab ? "text-brass" : "text-stone hover:text-parchment"}`}
+              className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium transition ${
+                view.tab === tab ? "text-brass" : "text-stone hover:text-parchment"
+              }`}
             >
               <TabIcon size={24} />
               {label}

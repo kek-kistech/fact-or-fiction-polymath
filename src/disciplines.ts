@@ -1,14 +1,18 @@
 import type { Discipline } from "./game/types";
 
-export const DISCIPLINE_META: Record<Discipline, { icon: string; from: string; to: string; accent: string }> = {
-  Science: { icon: "🔬", from: "#0c4a6e", to: "#0e7490", accent: "#38bdf8" },
-  History: { icon: "🏛️", from: "#78350f", to: "#b45309", accent: "#fbbf24" },
-  Mathematics: { icon: "📐", from: "#3b0764", to: "#6d28d9", accent: "#a78bfa" },
-  Geography: { icon: "🌍", from: "#064e3b", to: "#047857", accent: "#34d399" },
-  Literature: { icon: "📚", from: "#4c0519", to: "#9f1239", accent: "#fb7185" },
-  Technology: { icon: "💻", from: "#083344", to: "#155e75", accent: "#22d3ee" },
-  Philosophy: { icon: "🦉", from: "#2e1065", to: "#581c87", accent: "#c084fc" },
-  Economics: { icon: "💹", from: "#14532d", to: "#3f6212", accent: "#a3e635" },
-  "Art History": { icon: "🎨", from: "#500724", to: "#9d174d", accent: "#f472b6" },
-  Psychology: { icon: "🧠", from: "#1e1b4b", to: "#3730a3", accent: "#818cf8" },
+/**
+ * Each discipline's pigment, muted to sit with the "Museum at Night" palette (DESIGN.md): `accent` tints its icon and bars,
+ * `from`/`to` paint the fallback card art when a card has no image. Icons are SVGs (DisciplineIcon), never emoji.
+ */
+export const DISCIPLINE_META: Record<Discipline, { from: string; to: string; accent: string }> = {
+  Science: { from: "#12302C", to: "#1F4A43", accent: "#6FA898" }, // verdigris
+  History: { from: "#33240F", to: "#5A3F19", accent: "#C99A45" }, // ochre
+  Mathematics: { from: "#18233A", to: "#26375A", accent: "#7F98C4" }, // lapis
+  Geography: { from: "#1D2A14", to: "#344A22", accent: "#8DAA62" }, // moss
+  Literature: { from: "#331515", to: "#552424", accent: "#C77A6B" }, // oxblood
+  Technology: { from: "#132A2D", to: "#1F4549", accent: "#5FA7A6" }, // patina
+  Philosophy: { from: "#2A2028", to: "#463543", accent: "#B394A8" }, // mauve
+  Economics: { from: "#2B2911", to: "#4A461C", accent: "#BFAF55" }, // olive gold
+  "Art History": { from: "#351623", to: "#58273A", accent: "#C9758C" }, // madder
+  Psychology: { from: "#1C2833", to: "#2D4152", accent: "#86A4B8" }, // woad
 };
