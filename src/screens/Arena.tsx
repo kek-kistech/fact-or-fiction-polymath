@@ -34,7 +34,7 @@ import type { PlayConfig } from "./Play";
 const PRIMARY =
   "min-h-12 rounded-2xl bg-brass px-5 font-semibold text-obsidian transition hover:bg-brass-soft active:scale-[0.98] disabled:opacity-40";
 const SECONDARY =
-  "min-h-12 rounded-2xl border border-ash/70 px-5 font-semibold text-parchment transition hover:bg-velvet active:scale-[0.98] disabled:opacity-40";
+  "min-h-12 rounded-2xl border border-ash/70 bg-obsidian/80 px-5 font-semibold text-parchment transition hover:bg-velvet active:scale-[0.98] disabled:opacity-40";
 
 export function ThemeIcon({
   theme,
