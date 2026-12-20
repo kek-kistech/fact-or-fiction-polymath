@@ -1,6 +1,6 @@
 # Multiplayer Blitz: plan
 
-Status: **phase 1 (10-minute arenas) is built.** The decisions and the notes on what was built are at the end. To switch it on, run the two SQL files described under "Phase 1 as built".
+Status: **phase 1 (10-minute arenas) and private rooms are built.** The live race (synchronous start and opponent bars) is not built yet. The decisions and the notes on what was built are at the end.
 
 ## The idea in one line
 
@@ -168,3 +168,25 @@ The app never knows the answers ahead of the server. It sends the list of answer
 - scores the run against `answer_key`.
 
 The finish time used for tie-breaks is the time of the last correct answer.
+
+## Private rooms (phase 2, part 1)
+
+### Turning it on
+
+Run `supabase/rooms.sql` once in the SQL Editor, after `supabase/multiplayer.sql`. Until it has been run, the "Private rooms" section in the arena lobby stays hidden and public arenas work as before.
+
+### How it works
+
+- **Create:** in the arena lobby, "Create a room". The host picks a subject (Mixed or one discipline) and how long the room stays open: 10 minutes, 1 hour or 1 day.
+- **Share:** the room gets a 6-letter code, without look-alike characters (no 0, O, 1, I or L). "Invite friends" shares a message with the code and a link, `…/?room=CODE`.
+- **Join:** opening the link goes straight to the room. A player who isn't signed in is asked to sign in first. The code can also be typed in the lobby, in any case.
+- **Play:** the same rules and server checks as public arenas: one run each, the same cards for everyone.
+- **Results:** the room's own standings, refreshed every 5 seconds. A room can be reopened after it closes to see the final standings. "Your rooms" lists the rooms you hosted or played in the last 7 days.
+- **No podium XP in rooms.** Anyone can make a room and fill it with friends' accounts, so XP stays with public arenas.
+- **Limits:** 10 new rooms a day per host.
+- **Public themes:** rooms share the arena id sequence, so `rooms.sql` changes the public theme rotation to count public arenas instead of using the id.
+
+### Not built yet
+
+- A synchronous start ("everyone in the room starts in 10…") and live opponent bars during play. Both need Supabase Realtime.
+- On the Android and iOS apps, an invite link opens the website, not the app. Opening the app from a link needs app links (Android) and universal links (iOS) to be set up with the domain.

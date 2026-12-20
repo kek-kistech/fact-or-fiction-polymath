@@ -18,7 +18,7 @@ export interface PlayConfig {
   discipline: Discipline | "All";
   dailyNumber?: number;
   /** Multiplayer arena: a Blitz run on the arena's fixed deck, timed against the server's start. */
-  arena?: { id: number; theme: string; deck: string[]; elapsedMs: number };
+  arena?: { id: number; theme: string; deck: string[]; elapsedMs: number; code?: string };
 }
 
 export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinish: (r: RoundResult) => void; onQuit: () => void }) {
@@ -68,7 +68,7 @@ export function Play({ config, onFinish, onQuit }: { config: PlayConfig; onFinis
       bestStreak: best.current,
       xp: list.reduce((s, a) => s + a.xp, 0),
       dailyNumber: config.dailyNumber,
-      arena: arena && { id: arena.id, theme: arena.theme, answers: arenaLog.current },
+      arena: arena && { id: arena.id, theme: arena.theme, answers: arenaLog.current, code: arena.code },
     });
   }, [config, onFinish]);
 

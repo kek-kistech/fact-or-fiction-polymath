@@ -80,5 +80,5 @@ export interface RoundResult {
   xp: number;
   dailyNumber?: number;
   /** Multiplayer arena run: the arena and the timed answer log the server scores. */
-  arena?: { id: number; theme: string; answers: { i: number; a: boolean; t: number }[] };
+  arena?: { id: number; theme: string; answers: { i: number; a: boolean; t: number }[]; code?: string };
 }
