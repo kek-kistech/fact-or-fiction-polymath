@@ -1,0 +1,174 @@
+name: iOS
+
+# Builds the iOS app on GitHub's macOS runners, so no Mac is needed locally.
+# - "simulator" runs on every relevant push and proves the app compiles (no Apple account needed).
+# - "testflight" runs only when started by hand (Actions > iOS > Run workflow) and uploads a
+#   signed build to App Store Connect / TestFlight. Setup: docs/RELEASE.md, "iOS builds in the cloud".
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "ios/**"
+      - "index.html"
+      - "package*.json"
+      - "capacitor.config.ts"
+      - "vite.config.ts"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - "package*.json"
+      - "capacitor.config.ts"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: "Sign and upload this build to TestFlight"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Public build-time settings, read from repository variables (Settings > Secrets and variables > Actions > Variables).
+  # Any that are unset fall back to safe defaults (test ads, Pro purchase hidden, cloud save hidden).
+  VITE_SITE_URL: ${{ vars.SITE_URL }}
+  VITE_PRIVACY_URL: ${{ vars.SITE_URL && format('{0}privacy.html', vars.SITE_URL) || '' }}
+  VITE_ADMOB_IOS_INTERSTITIAL: ${{ vars.VITE_ADMOB_IOS_INTERSTITIAL }}
+  VITE_ADMOB_IOS_REWARDED: ${{ vars.VITE_ADMOB_IOS_REWARDED }}
+  VITE_REVENUECAT_IOS_KEY: ${{ vars.VITE_REVENUECAT_IOS_KEY }}
+  VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+  VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+
+jobs:
+  simulator:
+    name: Build for iOS Simulator
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build && npx cap sync ios
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Build (unsigned, simulator)
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO | tee xcodebuild.log | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
+          test -d build/Build/Products/Debug-iphonesimulator/App.app
+      - name: Package simulator app
+        working-directory: ios/App/build/Build/Products/Debug-iphonesimulator
+        run: ditto -c -k --keepParent App.app "$GITHUB_WORKSPACE/Polymath-simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: polymath-ios-simulator
+          path: Polymath-simulator.zip
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: xcodebuild-log
+          path: ios/App/xcodebuild.log
+
+  testflight:
+    name: Upload to TestFlight
+    needs: simulator
+    if: github.event_name == 'workflow_dispatch' && inputs.testflight
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      ADMOB_IOS_APP_ID: ${{ vars.ADMOB_IOS_APP_ID }}
+    steps:
+      - name: Check Apple settings
+        run: |
+          missing=""
+          [ -n "$ASC_KEY_ID" ]    || missing="$missing secret:APP_STORE_CONNECT_KEY_ID"
+          [ -n "$ASC_ISSUER_ID" ] || missing="$missing secret:APP_STORE_CONNECT_ISSUER_ID"
+          [ -n "$ASC_KEY_P8" ]    || missing="$missing secret:APP_STORE_CONNECT_KEY_P8"
+          [ -n "$APPLE_TEAM_ID" ] || missing="$missing variable:APPLE_TEAM_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::TestFlight upload needs these repository settings:$missing. See docs/RELEASE.md, 'iOS builds in the cloud'."
+            exit 1
+          fi
+          if [ -z "$ADMOB_IOS_APP_ID" ]; then
+            echo "::warning::ADMOB_IOS_APP_ID is not set, so this build uses Google's test AdMob app ID."
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build && npx cap sync ios
+      - name: Install App Store Connect API key
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
+      - name: Archive
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          VERSION=$(node -p "require('../../package.json').version")
+          EXTRA=()
+          [ -n "$ADMOB_IOS_APP_ID" ] && EXTRA+=("ADMOB_APP_ID=$ADMOB_IOS_APP_ID")
+          xcodebuild archive \
+            -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Polymath.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            "${EXTRA[@]}" | tee archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
+          test -d "$RUNNER_TEMP/Polymath.xcarchive"
+      - name: Upload to App Store Connect
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Polymath.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "Uploaded build ${{ github.run_number }}. It appears in App Store Connect > TestFlight after Apple finishes processing (usually 10-30 minutes)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove API key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: archive-log
+          path: ios/App/archive.log

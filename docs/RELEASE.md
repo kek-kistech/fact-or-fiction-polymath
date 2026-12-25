@@ -11,7 +11,7 @@ Steps marked 👤 need you, because they involve your accounts, money, identity 
 | [Google AdMob](https://admob.google.com) | Free | Ads revenue. Link it to a payments profile. |
 | [RevenueCat](https://app.revenuecat.com) | Free up to US$2.5k monthly revenue | Validates the Pro purchase on both stores. |
 
-You also need a **Mac with Xcode** for iOS builds. If you don't have one, a cloud Mac service (Codemagic, Ionic Appflow, or GitHub's macOS runners with signing secrets) works too.
+You do **not** need a Mac: iOS builds run on GitHub's macOS runners (see "iOS builds in the cloud" in step 3).
 
 ## 1. Configure IDs
 
@@ -52,13 +52,37 @@ cd android && ./gradlew bundleRelease     # → app/build/outputs/bundle/release
 
 Increase `VERSION_CODE` (an environment variable) for every upload.
 
-## 3. iOS release build (macOS)
+## 3. iOS builds in the cloud (no Mac needed)
+
+The **iOS** workflow (`.github/workflows/ios.yml`) runs on GitHub's macOS machines.
+
+- **Every push** that touches the app builds it for the iOS Simulator, unsigned. This proves the iOS app compiles. The zipped `App.app` is attached to the run as `polymath-ios-simulator`.
+- **TestFlight uploads** run only when you start them. Go to **Actions → iOS → Run workflow** and tick **Sign and upload this build to TestFlight**.
+
+### One-time setup for TestFlight 👤
+
+1. **Enrol** in the Apple Developer Program. Note your **Team ID**, shown under Membership details on developer.apple.com.
+2. **Register the app ID.** In Certificates, Identifiers & Profiles → Identifiers, add an App ID with bundle ID `com.kwasi.factorfiction.polymath` and tick **In-App Purchase**.
+3. **Create the app record.** In App Store Connect → Apps → **+ New App**, choose iOS and that bundle ID, with SKU `polymath`.
+4. **Create an API key.** In App Store Connect → Users and Access → Integrations → **App Store Connect API**, generate a key with the **Admin** role. Admin lets the build create signing certificates and profiles automatically. Download the `.p8` file; Apple only lets you download it once. Note the **Key ID** and the **Issuer ID**.
+5. **Add the settings to GitHub.** In the repo, open **Settings → Secrets and variables → Actions**.
+   - **Secrets:**
+     - `APP_STORE_CONNECT_KEY_ID`: the Key ID
+     - `APP_STORE_CONNECT_ISSUER_ID`: the Issuer ID
+     - `APP_STORE_CONNECT_KEY_P8`: the whole contents of the `.p8` file, including the BEGIN and END lines
+   - **Variables:**
+     - `APPLE_TEAM_ID`: your Team ID
+     - `ADMOB_IOS_APP_ID`: the AdMob iOS app ID (`ca-app-pub-…~…`). Without it, the build uses test ads.
+     - `VITE_ADMOB_IOS_INTERSTITIAL`, `VITE_ADMOB_IOS_REWARDED`, `VITE_REVENUECAT_IOS_KEY`: optional, from step 1.
+6. **Run the workflow.** The build number is the run number, so every upload is unique automatically. The version comes from `package.json`. The build appears in App Store Connect → TestFlight after Apple has processed it, usually in 10–30 minutes. Add yourself as an internal tester and install it with the TestFlight app on your iPhone.
+
+### On a Mac (optional)
 
 ```bash
 npm run build && npx cap sync ios && npx cap open ios
 ```
 
-In Xcode, select your Team under Signing & Capabilities, add the **In-App Purchase** capability, set the version, then **Product → Archive → Distribute App**.
+In Xcode, select your Team under Signing & Capabilities, then use **Product → Archive → Distribute App**.
 
 ## 4. Store listings 👤
 
