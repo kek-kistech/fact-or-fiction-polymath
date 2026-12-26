@@ -21,7 +21,7 @@ android {
         applicationId "com.kwasi.factorfiction.polymath"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode((System.getenv("VERSION_CODE") ?: "1") as int)
-        versionName "1.0.0"
+        versionName(System.getenv("VERSION_NAME") ?: "1.0.0")
         manifestPlaceholders = [admobAppId: secret('ADMOB_APP_ID') ?: "ca-app-pub-3940256099942544~3347511713"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

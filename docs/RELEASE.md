@@ -28,12 +28,43 @@ You do **not** need a Mac: iOS builds run on GitHub's macOS runners (see "iOS bu
 3. **Privacy policy:** the contact email is set (kwasi.k.essah@gmail.com). Fact submissions from Pro players also arrive at this address. GitHub Pages hosts the policy automatically at `https://kek-kistech.github.io/fact-or-fiction-polymath/privacy.html`.
 4. **App ID:** the bundle ID is `com.kwasi.factorfiction.polymath`. It can't be changed after the first upload, so change it now (in `capacitor.config.ts`, `android/app/build.gradle` and the Xcode project) if you want a different one.
 
-## 2. Android release build
+## 2. Android release in the cloud (no Android Studio needed)
 
-```bash
-# Once: create an upload key. Keep this file and its passwords safe and backed up!
-keytool -genkey -v -keystore ~/polymath-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
-```
+The **Android release** workflow (`.github/workflows/android-release.yml`) builds the signed App Bundle (`.aab`) that Google Play needs. To run it, go to **Actions → Android release → Run workflow**. Pushing a tag such as `v1.0.0` also starts it.
+
+- **Output:** when it finishes, download the `.aab` from the run page's **Artifacts** section.
+- **Version numbers:** the version name comes from `package.json`. The version code is the run number, so every build is higher than the last, which Play requires.
+- **Before you add the key:** each run is a **dry run**. It signs with a throwaway key so the release build is still tested, and names the file `DRY-RUN-not-for-upload-….aab`.
+
+### One-time setup 👤
+
+1. **Create your upload key.** You need Java's `keytool`. It comes with [Android Studio](https://developer.android.com/studio), or install the free [Temurin JDK](https://adoptium.net). In PowerShell, run:
+
+   ```powershell
+   keytool -genkeypair -v -keystore polymath-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   ```
+
+   - Choose a strong password and answer the name questions.
+   - **Back up `polymath-upload.jks` and its password** somewhere safe, such as a password manager or a private cloud drive. Never commit the file to Git.
+2. **Copy the key as text.** Still in PowerShell, run:
+
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("polymath-upload.jks")) | Set-Clipboard
+   ```
+
+3. **Add GitHub secrets.** In the repo, open **Settings → Secrets and variables → Actions → Secrets** and add:
+   - `ANDROID_KEYSTORE_BASE64`: paste the clipboard from step 2
+   - `ANDROID_KEYSTORE_PASSWORD`: the keystore password
+   - `ANDROID_KEY_ALIAS`: `upload`
+   - `ANDROID_KEY_PASSWORD`: the key password. If keytool didn't ask for a separate one, use the same password.
+4. **Add variables** (optional, under **Variables**):
+   - `ADMOB_ANDROID_APP_ID`: the AdMob Android app ID (`ca-app-pub-…~…`). Without it, the build uses test ads.
+   - `VITE_ADMOB_ANDROID_INTERSTITIAL`, `VITE_ADMOB_ANDROID_REWARDED`, `VITE_REVENUECAT_ANDROID_KEY`: from step 1.
+5. **Build and upload.** Run the workflow, download the `.aab`, and upload it in **Play Console → Test and release**. Use the **Closed testing** track for the 12-tester, 14-day test. On the first upload, accept **Play App Signing**: Google then keeps the key that signs the app on devices. Your file is only an *upload* key, and Play support can reset it if you ever lose it.
+
+The workflow also saves `mapping.txt`. Upload it in Play Console (App bundle explorer → Downloads) so crash reports show readable code.
+
+### On your own computer (optional)
 
 Create `android/keystore.properties` (git-ignored):
 
@@ -49,8 +80,6 @@ ADMOB_APP_ID=ca-app-pub-XXXXXXXX~YYYYYYYY
 npm run build && npx cap sync android
 cd android && ./gradlew bundleRelease     # → app/build/outputs/bundle/release/app-release.aab
 ```
-
-Increase `VERSION_CODE` (an environment variable) for every upload.
 
 ## 3. iOS builds in the cloud (no Mac needed)
 

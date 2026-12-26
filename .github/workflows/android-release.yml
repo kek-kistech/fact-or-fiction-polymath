@@ -1,0 +1,111 @@
+name: Android release
+
+# Builds the signed Android App Bundle (.aab) that Google Play needs, on GitHub's runners.
+# Start it from Actions > Android release > Run workflow. Setup: docs/RELEASE.md, "Android release in the cloud".
+# Without the signing secrets it still runs as a dry run: it signs with a throwaway key so the
+# release build (including code shrinking) is tested, and labels the file "not for upload".
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ADMOB_APP_ID: ${{ vars.ADMOB_ANDROID_APP_ID }}
+      # Play needs a higher versionCode for every upload; the run number always grows.
+      VERSION_CODE: ${{ github.run_number }}
+      # Public build-time settings, from repository variables (unset ones use safe defaults).
+      VITE_SITE_URL: ${{ vars.SITE_URL }}
+      VITE_PRIVACY_URL: ${{ vars.SITE_URL && format('{0}privacy.html', vars.SITE_URL) || '' }}
+      VITE_ADMOB_ANDROID_INTERSTITIAL: ${{ vars.VITE_ADMOB_ANDROID_INTERSTITIAL }}
+      VITE_ADMOB_ANDROID_REWARDED: ${{ vars.VITE_ADMOB_ANDROID_REWARDED }}
+      VITE_REVENUECAT_ANDROID_KEY: ${{ vars.VITE_REVENUECAT_ANDROID_KEY }}
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: npm ci
+      - run: npm run build && npx cap sync android
+
+      - name: Prepare signing key
+        run: |
+          echo "VERSION_NAME=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/keys"
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/keys/upload.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/keys/upload.jks" >> "$GITHUB_ENV"
+            echo "SIGNED_FOR_PLAY=true" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Signing secrets are not set, so this is a dry run signed with a throwaway key. The .aab is NOT for uploading to Google Play. See docs/RELEASE.md."
+            pw=$(openssl rand -hex 16)
+            keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/keys/dry-run.jks" -alias dryrun \
+              -keyalg RSA -keysize 2048 -validity 1 -storepass "$pw" -keypass "$pw" -dname "CN=Dry run"
+            {
+              echo "KEYSTORE_FILE=$RUNNER_TEMP/keys/dry-run.jks"
+              echo "KEYSTORE_PASSWORD=$pw"
+              echo "KEY_ALIAS=dryrun"
+              echo "KEY_PASSWORD=$pw"
+              echo "SIGNED_FOR_PLAY=false"
+            } >> "$GITHUB_ENV"
+          fi
+          if [ -z "$ADMOB_APP_ID" ]; then
+            echo "::warning::ADMOB_ANDROID_APP_ID is not set, so this build uses Google's test AdMob app ID."
+          fi
+
+      - name: Build release bundle
+        working-directory: android
+        run: ./gradlew bundleRelease --no-daemon
+
+      - name: Verify signature
+        run: |
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$AAB" > /dev/null
+          if [ "$SIGNED_FOR_PLAY" = true ]; then NAME="polymath-${VERSION_NAME}-${VERSION_CODE}.aab"; else NAME="DRY-RUN-not-for-upload-${VERSION_CODE}.aab"; fi
+          mkdir -p out && cp "$AAB" "out/$NAME"
+          echo "AAB_NAME=$NAME" >> "$GITHUB_ENV"
+          {
+            echo "### Android App Bundle"
+            echo "- File: \`$NAME\` ($(du -h "out/$NAME" | cut -f1))"
+            echo "- Version: $VERSION_NAME (versionCode $VERSION_CODE)"
+            if [ "$SIGNED_FOR_PLAY" = true ]; then
+              echo "- Signed with your upload key: ready to upload in Play Console > Test and release."
+            else
+              echo "- **Dry run:** signed with a throwaway key. Do not upload it. Add the signing secrets for a real build."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.AAB_NAME }}
+          path: out/${{ env.AAB_NAME }}
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mapping-${{ github.run_number }}
+          path: android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Remove keys
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
