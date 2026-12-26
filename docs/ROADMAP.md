@@ -11,13 +11,14 @@
 - [x] Onboarding, settings, reset, Android back button, haptics, offline PWA
 - [x] AdMob (consent + ATT + frequency caps + rewarded) and a RevenueCat Pro purchase
 - [x] Native icons and splash screens, privacy policy, store copy, CI with APK build, Pages deploy
+- [x] Art on all 159 cards: credited Wikimedia photos, original paintings and minimal illustrations
+- [x] iOS cloud build on GitHub's macOS runners, with a manual TestFlight upload
 
 ## Next
 
-- [ ] **Card art:** painted illustrations for the 139 cards that currently use generated motif art (needs an image-generation budget, or your own art)
 - [ ] **Remote fact packs:** fetch new cards from GitHub Pages so content updates ship without a store release (the original prototype had a manual version of this)
 - [ ] **Daily reminder notification** at a time the user picks (`@capacitor/local-notifications`); one of the strongest retention levers for daily games
-- [ ] **Multiplayer Blitz:** timed arenas on a shared deck, then rooms with friends (plan: docs/multiplayer-blitz.md)
+- [x] **Multiplayer Blitz** phase 1: arenas and private rooms (plan: docs/multiplayer-blitz.md)
 - [ ] **Leaderboards:** Google Play Games / Game Center for Blitz high scores
 - [ ] **Premium fact packs** (for example Astronomy, Music, African History) as additional in-app purchases
 - [ ] **Localisation:** French and Twi/Akan versions of the fact bank
